@@ -59,8 +59,8 @@
 				AA0000000000000000000021 /* ReadingApp.swift */,
 				AA0000000000000000000022 /* ContentView.swift */,
 				AA0000000000000000000023 /* Assets.xcassets */,
-				AA0000000000000000000039 /* BookSong.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = BookSong.woff2; sourceTree = "<group>"; };
-		AA0000000000000000000040 /* BookKai.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = BookKai.woff2; sourceTree = "<group>"; };
+				AA0000000000000000000039 /* BookSong.woff2 */,
+				AA0000000000000000000040 /* BookKai.woff2 */,
 		AA0000000000000000000029 /* Info.plist */,
 				AA0000000000000000000034 /* Models.swift */,
 				AA0000000000000000000035 /* ZipArchive.swift */,
