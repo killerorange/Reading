@@ -176,10 +176,9 @@ private struct ThemePanel: View {
             }
             HStack {
                 Text("亮度")
-                Image(systemName: "sun.min")
                 Slider(value: $brightness, in: 0...1)
                     .onChange(of: brightness) { _, value in screen?.brightness = CGFloat(value) }
-                Image(systemName: "sun.max")
+                Text("\(Int((brightness * 100).rounded()))%").monospacedDigit().frame(width: 52)
             }
         }
         .padding(24)
