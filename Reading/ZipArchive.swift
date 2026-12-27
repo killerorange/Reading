@@ -1,183 +1,134 @@
 import Foundation
 import Compression
 
-/// 极简 ZIP 读取器：只支持 EPUB 需要的 store / deflate 两种压缩方式。
-enum ZipError: Error {
-    case notAZip
-    case unsupportedMethod(UInt16)
-    case inflateFailed
-    case entryNotFound(String)
-}
+/// 只读 ZIP 解压：中央目录解析，支持 store / deflate / ZIP64。
+nonisolated enum ZipArchive {
+    private static let maxEntrySize = 300 * 1024 * 1024
 
-struct ZipEntry {
-    var name: String
-    var method: UInt16
-    var compressedSize: Int
-    var uncompressedSize: Int
-    var localHeaderOffset: Int
-}
+    static func extract(_ source: URL, to destination: URL) throws {
+        let data = try Data(contentsOf: source, options: .mappedIfSafe)
+        let count = data.count
 
-final class ZipArchive {
-    private let data: Data
-    private(set) var entries: [ZipEntry] = []
+        func le(_ offset: Int, _ length: Int) throws -> Int {
+            guard offset >= 0, offset + length <= count else { throw EPUBError.badZip("读取越界") }
+            var value: UInt64 = 0
+            for i in 0..<length {
+                value |= UInt64(data[data.startIndex + offset + i]) << (8 * UInt64(i))
+            }
+            guard value <= UInt64(Int.max) else { throw EPUBError.badZip("数值过大") }
+            return Int(value)
+        }
+        func bytes(_ offset: Int, _ length: Int) throws -> Data {
+            guard offset >= 0, length >= 0, offset <= count, length <= count - offset else {
+                throw EPUBError.badZip("长度越界")
+            }
+            let start = data.startIndex + offset
+            return data.subdata(in: start..<(start + length))
+        }
 
-    init(data: Data) throws {
-        self.data = data
-        try parseCentralDirectory()
-    }
-
-    convenience init(url: URL) throws {
-        try self.init(data: Data(contentsOf: url))
-    }
-
-    private func u16(_ offset: Int) -> UInt16 {
-        UInt16(data[offset]) | (UInt16(data[offset + 1]) << 8)
-    }
-
-    private func u32(_ offset: Int) -> UInt32 {
-        UInt32(data[offset]) | (UInt32(data[offset + 1]) << 8)
-            | (UInt32(data[offset + 2]) << 16) | (UInt32(data[offset + 3]) << 24)
-    }
-
-    private func parseCentralDirectory() throws {
-        // 找 End Of Central Directory 记录（签名 PK\x05\x06），从尾部向前找
-        let minSize = 22
-        guard data.count >= minSize else { throw ZipError.notAZip }
+        // 1. 从尾部向前找 EOCD
+        guard count >= 22 else { throw EPUBError.badZip("文件过小") }
         var eocd = -1
-        let searchStart = max(0, data.count - minSize - 65536)
-        var i = data.count - minSize
-        while i >= searchStart {
-            if data[i] == 0x50, data[i + 1] == 0x4B, data[i + 2] == 0x05, data[i + 3] == 0x06 {
-                eocd = i
-                break
+        var p = count - 22
+        let lowest = max(0, count - 22 - 65535)
+        while p >= lowest {
+            if try le(p, 4) == 0x06054b50 { eocd = p; break }
+            p -= 1
+        }
+        guard eocd >= 0 else { throw EPUBError.badZip("找不到中央目录") }
+
+        var entryCount = try le(eocd + 10, 2)
+        var cursor = try le(eocd + 16, 4)
+
+        // 2. ZIP64
+        if eocd >= 20, try le(eocd - 20, 4) == 0x07064b50 {
+            let z64 = try le(eocd - 20 + 8, 8)
+            if try le(z64, 4) == 0x06064b50 {
+                entryCount = try le(z64 + 32, 8)
+                cursor = try le(z64 + 48, 8)
             }
-            i -= 1
         }
-        guard eocd >= 0 else { throw ZipError.notAZip }
-        let count = Int(u16(eocd + 10))
-        var offset = Int(u32(eocd + 16))
-        for _ in 0..<count {
-            guard offset + 46 <= data.count,
-                  data[offset] == 0x50, data[offset + 1] == 0x4B,
-                  data[offset + 2] == 0x01, data[offset + 3] == 0x02 else { break }
-            let method = u16(offset + 10)
-            var compressedSize = Int(u32(offset + 20))
-            var uncompressedSize = Int(u32(offset + 24))
-            let nameLength = Int(u16(offset + 28))
-            let extraLength = Int(u16(offset + 30))
-            let commentLength = Int(u16(offset + 32))
-            var localOffset = Int(u32(offset + 42))
-            // ZIP64 扩展字段（大文件时尺寸/偏移存在这里）
-            var extraPos = offset + 46 + nameLength
-            let extraEnd = extraPos + extraLength
-            while extraPos + 4 <= extraEnd, extraEnd <= data.count {
-                let fieldID = u16(extraPos)
-                let fieldSize = Int(u16(extraPos + 2))
-                if fieldID == 0x0001 {
-                    var p = extraPos + 4
-                    func u64() -> Int {
-                        var v = 0
-                        for i in 0..<8 { v |= Int(data[p + i]) << (8 * i) }
-                        p += 8
-                        return v
-                    }
-                    if uncompressedSize == 0xFFFFFFFF { uncompressedSize = u64() }
-                    if compressedSize == 0xFFFFFFFF { compressedSize = u64() }
-                    if localOffset == 0xFFFFFFFF { localOffset = u64() }
-                }
-                extraPos += 4 + fieldSize
-            }
-            guard offset + 46 + nameLength + extraLength + commentLength <= data.count else { break }
-            let nameData = data.subdata(in: (offset + 46)..<(offset + 46 + nameLength))
-            let name = String(data: nameData, encoding: .utf8)
-                ?? String(data: nameData, encoding: .isoLatin1) ?? ""
-            if !name.hasSuffix("/") {
-                entries.append(ZipEntry(name: name, method: method,
-                                        compressedSize: compressedSize,
-                                        uncompressedSize: uncompressedSize,
-                                        localHeaderOffset: localOffset))
-            }
-            offset += 46 + nameLength + extraLength + commentLength
-        }
-    }
+        guard entryCount <= 100_000 else { throw EPUBError.badZip("条目过多") }
 
-    func entry(named name: String) -> ZipEntry? {
-        entries.first { $0.name == name }
-    }
-
-    func data(for entry: ZipEntry) throws -> Data {
-        let offset = entry.localHeaderOffset
-        guard offset + 30 <= data.count else { throw ZipError.notAZip }
-        let nameLength = Int(u16(offset + 26))
-        let extraLength = Int(u16(offset + 28))
-        let start = offset + 30 + nameLength + extraLength
-        let end = start + entry.compressedSize
-        guard end <= data.count else { throw ZipError.notAZip }
-        let compressed = data.subdata(in: start..<end)
-        switch entry.method {
-        case 0:
-            return compressed
-        case 8:
-            return try inflate(compressed, expectedSize: entry.uncompressedSize)
-        default:
-            throw ZipError.unsupportedMethod(entry.method)
-        }
-    }
-
-    func data(named name: String) throws -> Data {
-        guard let entry = entry(named: name) else { throw ZipError.entryNotFound(name) }
-        return try data(for: entry)
-    }
-
-    /// 用系统 Compression 框架解 raw deflate（ZIP 的压缩格式）。
-    private func inflate(_ compressed: Data, expectedSize: Int) throws -> Data {
-        var output = Data()
-        output.reserveCapacity(expectedSize)
-        let bufferSize = 65536
-        let dstBuffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
-        defer { dstBuffer.deallocate() }
-
-        var stream = compression_stream(
-            dst_ptr: dstBuffer, dst_size: 0,
-            src_ptr: UnsafeMutablePointer<UInt8>(bitPattern: 1)!, src_size: 0, state: nil)
-        guard compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB) == COMPRESSION_STATUS_OK else {
-            throw ZipError.inflateFailed
-        }
-        defer { compression_stream_destroy(&stream) }
-
-        var status = COMPRESSION_STATUS_OK
-        compressed.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
-            guard let base = raw.baseAddress else { return }
-            stream.src_ptr = base.assumingMemoryBound(to: UInt8.self)
-            stream.src_size = compressed.count
-            var stalled = false
-            repeat {
-                stream.dst_ptr = dstBuffer
-                stream.dst_size = bufferSize
-                status = compression_stream_process(&stream, Int32(COMPRESSION_STREAM_FINALIZE.rawValue))
-                let produced = bufferSize - stream.dst_size
-                if produced > 0 {
-                    output.append(dstBuffer, count: produced)
-                } else if status == COMPRESSION_STATUS_OK {
-                    stalled = true
-                }
-            } while status == COMPRESSION_STATUS_OK && !stalled
-        }
-        guard status == COMPRESSION_STATUS_END else { throw ZipError.inflateFailed }
-        return output
-    }
-
-    /// 把全部条目解压到目录，返回解压根目录。
-    func extractAll(to directory: URL) throws {
         let fm = FileManager.default
-        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
-        for entry in entries {
-            // 防路径穿越
-            let safeName = entry.name.replacingOccurrences(of: "../", with: "")
-            let destination = directory.appendingPathComponent(safeName)
-            try fm.createDirectory(at: destination.deletingLastPathComponent(),
-                                   withIntermediateDirectories: true)
-            try data(for: entry).write(to: destination)
+        try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        let gbk = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+            CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
+
+        var totalUncompressed = 0
+        for _ in 0..<entryCount {
+            guard try le(cursor, 4) == 0x02014b50 else { throw EPUBError.badZip("目录项签名错误") }
+            let flags = try le(cursor + 8, 2)
+            let method = try le(cursor + 10, 2)
+            var compressed = try le(cursor + 20, 4)
+            var uncompressed = try le(cursor + 24, 4)
+            let nameLength = try le(cursor + 28, 2)
+            let extraLength = try le(cursor + 30, 2)
+            let commentLength = try le(cursor + 32, 2)
+            var localOffset = try le(cursor + 42, 4)
+            let nameData = try bytes(cursor + 46, nameLength)
+
+            // ZIP64 扩展字段：只包含主记录中写成 0xFFFFFFFF 的项，顺序固定
+            var e = cursor + 46 + nameLength
+            let extraEnd = e + extraLength
+            while e + 4 <= extraEnd {
+                let id = try le(e, 2)
+                let size = try le(e + 2, 2)
+                if id == 0x0001 {
+                    var f = e + 4
+                    if uncompressed == 0xFFFF_FFFF { uncompressed = try le(f, 8); f += 8 }
+                    if compressed == 0xFFFF_FFFF { compressed = try le(f, 8); f += 8 }
+                    if localOffset == 0xFFFF_FFFF { localOffset = try le(f, 8) }
+                }
+                e += 4 + size
+            }
+            cursor = extraEnd + commentLength
+
+            let utf8 = String(data: nameData, encoding: .utf8)
+            guard let name = (flags & 0x800 != 0 ? utf8 : (utf8 ?? String(data: nameData, encoding: gbk))),
+                  !name.isEmpty else { throw EPUBError.badZip("文件名无法解码") }
+            if flags & 0x1 != 0 { throw EPUBError.badZip("文件已加密") }
+
+            // 防 zip-slip
+            let parts = name.split(separator: "/").map(String.init)
+            if parts.contains("..") || name.hasPrefix("/") { continue }
+            if name.hasSuffix("/") || parts.isEmpty { continue }
+            let target = parts.reduce(destination) { $0.appendingPathComponent($1) }
+
+            guard try le(localOffset, 4) == 0x04034b50 else { throw EPUBError.badZip("本地头错误") }
+            let localNameLength = try le(localOffset + 26, 2)
+            let localExtraLength = try le(localOffset + 28, 2)
+            let dataStart = localOffset + 30 + localNameLength + localExtraLength
+            let payload = try bytes(dataStart, compressed)
+
+            guard uncompressed <= maxEntrySize else { throw EPUBError.badZip("单个文件过大") }
+            totalUncompressed += uncompressed
+            guard totalUncompressed <= 1024 * 1024 * 1024 else { throw EPUBError.badZip("解压总量过大") }
+            guard target.standardizedFileURL.path.hasPrefix(destination.standardizedFileURL.path + "/") else { continue }
+            let output: Data
+            switch method {
+            case 0: output = payload
+            case 8: output = try inflate(payload, expected: uncompressed)
+            default: throw EPUBError.badZip("不支持的压缩方式 \(method)")
+            }
+            try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try output.write(to: target)
         }
+    }
+
+    /// 一次性解码，输出缓冲区定长，不会死循环。COMPRESSION_ZLIB 即 raw deflate。
+    private static func inflate(_ input: Data, expected: Int) throws -> Data {
+        if expected == 0 { return Data() }
+        var output = Data(count: expected + 1)
+        let written = output.withUnsafeMutableBytes { out -> Int in
+            input.withUnsafeBytes { src -> Int in
+                guard let d = out.bindMemory(to: UInt8.self).baseAddress,
+                      let s = src.bindMemory(to: UInt8.self).baseAddress else { return 0 }
+                return compression_decode_buffer(d, expected + 1, s, input.count, nil, COMPRESSION_ZLIB)
+            }
+        }
+        guard written == expected else { throw EPUBError.badZip("解压长度不符") }
+        output.count = written
+        return output
     }
 }
