@@ -83,7 +83,7 @@ private struct ShelfView: View {
                 }
             }
             .fileImporter(isPresented: $showImporter,
-                          allowedContentTypes: [UTType(importedAs: "org.idpf.epub-container")],
+                          allowedContentTypes: [.epub],
                           allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result {
                     for url in urls {

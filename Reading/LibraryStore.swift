@@ -47,12 +47,24 @@ final class LibraryStore: ObservableObject {
 
     /// 导入 EPUB：后台解压解析，避免大书卡住界面。
     func importEPUB(from sourceURL: URL) {
+        // 必须在选择器回调内立刻复制到沙盒：系统给的临时副本在回调返回后可能被回收
+        let scoped = sourceURL.startAccessingSecurityScopedResource()
+        let tempCopy = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".epub")
+        do {
+            try fm.copyItem(at: sourceURL, to: tempCopy)
+        } catch {
+            if scoped { sourceURL.stopAccessingSecurityScopedResource() }
+            importError = "读取文件失败：\(error.localizedDescription)"
+            return
+        }
+        if scoped { sourceURL.stopAccessingSecurityScopedResource() }
         isImporting = true
         let documents = documentsURL
         Task.detached(priority: .userInitiated) {
+            defer { try? FileManager.default.removeItem(at: tempCopy) }
             let result: Result<Book, Error>
             do {
-                result = .success(try Self.doImport(from: sourceURL, documentsURL: documents))
+                result = .success(try Self.doImport(from: tempCopy, documentsURL: documents))
             } catch {
                 result = .failure(error)
             }
