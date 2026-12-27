@@ -5,6 +5,13 @@ import WebKit
 final class ReaderSchemeHandler: NSObject, WKURLSchemeHandler {
     static let scheme = "epub"
     static let fontPrefix = "__reader__/"
+    private static let bundledFonts: Set<String> = ["BookSong.woff2", "BookKai.woff2"]
+    /// 处理过的资源。字体每章都要请求一次，缓存后不再重复读盘和跑正则。
+    private static let cache: NSCache<NSString, NSData> = {
+        let cache = NSCache<NSString, NSData>()
+        cache.totalCostLimit = 32 * 1024 * 1024
+        return cache
+    }()
     private let root: URL
 
     init(root: URL) {
@@ -27,26 +34,21 @@ final class ReaderSchemeHandler: NSObject, WKURLSchemeHandler {
         let file: URL?
         if path.hasPrefix(Self.fontPrefix) {
             let name = String(path.dropFirst(Self.fontPrefix.count))
-            guard ["BookSong.woff2", "BookKai.woff2"].contains(name) else { return fail(task) }
-            let nsName = name as NSString
-            file = Bundle.main.url(forResource: nsName.deletingPathExtension, withExtension: nsName.pathExtension)
+            let parts = name as NSString
+            file = Self.bundledFonts.contains(name)
+                ? Bundle.main.url(forResource: parts.deletingPathExtension, withExtension: parts.pathExtension)
+                : nil
         } else {
             let candidate = root.appendingPathComponent(path).standardizedFileURL
             file = candidate.path.hasPrefix(root.path + "/") ? candidate : nil
         }
-        guard let file, var data = try? Data(contentsOf: file) else { return fail(task) }
+        guard let file else { return fail(task) }
 
         let ext = file.pathExtension.lowercased()
         var mime = Self.mimeTypes[ext] ?? "application/octet-stream"
         let isPage = ["html", "htm", "xhtml"].contains(ext)
         if isPage && url.query == "html=1" { mime = "text/html" }
-
-        // WebKit 会丢弃未知属性 duokan-bleed，改写成 CSS 自定义属性后 JS 才读得到
-        if (isPage || ext == "css"), let text = String(data: data, encoding: .utf8) {
-            let patched = text.replacingOccurrences(of: #"(?<![-\w])duokan-bleed\s*:"#,
-                                                    with: "--duokan-bleed:", options: .regularExpression)
-            data = Data(patched.utf8)
-        }
+        guard let data = Self.load(file, patch: isPage || ext == "css") else { return fail(task) }
 
         var headers = ["Content-Type": mime, "Content-Length": "\(data.count)",
                        "Access-Control-Allow-Origin": "*"]
@@ -58,6 +60,22 @@ final class ReaderSchemeHandler: NSObject, WKURLSchemeHandler {
         task.didReceive(response)
         task.didReceive(data)
         task.didFinish()
+    }
+
+    private static func load(_ file: URL, patch: Bool) -> Data? {
+        let key = file.path as NSString
+        if let cached = cache.object(forKey: key) { return cached as Data }
+        guard var data = try? Data(contentsOf: file) else { return nil }
+        // WebKit 会丢弃未知属性 duokan-bleed，改写成 CSS 自定义属性后 JS 才读得到。
+        // 没有这个词的文件（绝大多数章节）不做字符串转换。
+        if patch, data.range(of: Data("duokan-bleed".utf8)) != nil,
+           let text = String(data: data, encoding: .utf8) {
+            let patched = text.replacingOccurrences(of: #"(?<![-\w])duokan-bleed\s*:"#,
+                                                    with: "--duokan-bleed:", options: .regularExpression)
+            data = Data(patched.utf8)
+        }
+        cache.setObject(data as NSData, forKey: key, cost: data.count)
+        return data
     }
 
     // 全部同步返回，无需取消
