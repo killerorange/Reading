@@ -61,12 +61,32 @@ final class ZipArchive {
                   data[offset] == 0x50, data[offset + 1] == 0x4B,
                   data[offset + 2] == 0x01, data[offset + 3] == 0x02 else { break }
             let method = u16(offset + 10)
-            let compressedSize = Int(u32(offset + 20))
-            let uncompressedSize = Int(u32(offset + 24))
+            var compressedSize = Int(u32(offset + 20))
+            var uncompressedSize = Int(u32(offset + 24))
             let nameLength = Int(u16(offset + 28))
             let extraLength = Int(u16(offset + 30))
             let commentLength = Int(u16(offset + 32))
-            let localOffset = Int(u32(offset + 42))
+            var localOffset = Int(u32(offset + 42))
+            // ZIP64 扩展字段（大文件时尺寸/偏移存在这里）
+            var extraPos = offset + 46 + nameLength
+            let extraEnd = extraPos + extraLength
+            while extraPos + 4 <= extraEnd, extraEnd <= data.count {
+                let fieldID = u16(extraPos)
+                let fieldSize = Int(u16(extraPos + 2))
+                if fieldID == 0x0001 {
+                    var p = extraPos + 4
+                    func u64() -> Int {
+                        var v = 0
+                        for i in 0..<8 { v |= Int(data[p + i]) << (8 * i) }
+                        p += 8
+                        return v
+                    }
+                    if uncompressedSize == 0xFFFFFFFF { uncompressedSize = u64() }
+                    if compressedSize == 0xFFFFFFFF { compressedSize = u64() }
+                    if localOffset == 0xFFFFFFFF { localOffset = u64() }
+                }
+                extraPos += 4 + fieldSize
+            }
             guard offset + 46 + nameLength + extraLength + commentLength <= data.count else { break }
             let nameData = data.subdata(in: (offset + 46)..<(offset + 46 + nameLength))
             let name = String(data: nameData, encoding: .utf8)
@@ -130,6 +150,7 @@ final class ZipArchive {
             guard let base = raw.baseAddress else { return }
             stream.src_ptr = base.assumingMemoryBound(to: UInt8.self)
             stream.src_size = compressed.count
+            var stalled = false
             repeat {
                 stream.dst_ptr = dstBuffer
                 stream.dst_size = bufferSize
@@ -137,8 +158,10 @@ final class ZipArchive {
                 let produced = bufferSize - stream.dst_size
                 if produced > 0 {
                     output.append(dstBuffer, count: produced)
+                } else if status == COMPRESSION_STATUS_OK {
+                    stalled = true
                 }
-            } while status == COMPRESSION_STATUS_OK
+            } while status == COMPRESSION_STATUS_OK && !stalled
         }
         guard status == COMPRESSION_STATUS_END else { throw ZipError.inflateFailed }
         return output

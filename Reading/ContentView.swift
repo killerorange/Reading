@@ -61,6 +61,17 @@ private struct ShelfView: View {
                     }
                 }
             }
+            .overlay {
+                if store.isImporting {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text("正在导入…")
+                            .font(.subheadline)
+                    }
+                    .padding(24)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                }
+            }
             .navigationTitle("书架")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -72,7 +83,7 @@ private struct ShelfView: View {
                 }
             }
             .fileImporter(isPresented: $showImporter,
-                          allowedContentTypes: [UTType(filenameExtension: "epub") ?? .data],
+                          allowedContentTypes: [UTType(importedAs: "org.idpf.epub-container")],
                           allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result {
                     for url in urls {

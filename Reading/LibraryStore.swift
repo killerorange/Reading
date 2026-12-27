@@ -5,6 +5,7 @@ import Combine
 final class LibraryStore: ObservableObject {
     @Published private(set) var books: [Book] = []
     @Published var importError: String?
+    @Published private(set) var isImporting = false
 
     private let fm = FileManager.default
 
@@ -44,32 +45,48 @@ final class LibraryStore: ObservableObject {
         try? data.write(to: indexURL, options: .atomic)
     }
 
-    /// 导入 EPUB：复制进沙盒、解压、解析元数据。返回新书，失败返回 nil 并设置 importError。
-    @discardableResult
-    func importEPUB(from sourceURL: URL) -> Book? {
+    /// 导入 EPUB：后台解压解析，避免大书卡住界面。
+    func importEPUB(from sourceURL: URL) {
+        isImporting = true
+        let documents = documentsURL
+        Task.detached(priority: .userInitiated) {
+            let result: Result<Book, Error>
+            do {
+                result = .success(try Self.doImport(from: sourceURL, documentsURL: documents))
+            } catch {
+                result = .failure(error)
+            }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                self.isImporting = false
+                switch result {
+                case .success(let book):
+                    self.books.insert(book, at: 0)
+                    self.save()
+                case .failure(let error):
+                    self.importError = "导入失败：\(error.localizedDescription)"
+                }
+            }
+        }
+    }
+
+    private nonisolated static func doImport(from sourceURL: URL, documentsURL: URL) throws -> Book {
+        let fm = FileManager.default
         let scoped = sourceURL.startAccessingSecurityScopedResource()
         defer { if scoped { sourceURL.stopAccessingSecurityScopedResource() } }
-        do {
-            let id = UUID()
-            let folder = "Books/\(id.uuidString)"
-            let directory = documentsURL.appendingPathComponent(folder)
-            let extracted = directory.appendingPathComponent("extracted")
-            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
-            let epubCopy = directory.appendingPathComponent("book.epub")
-            try fm.copyItem(at: sourceURL, to: epubCopy)
-            let zip = try ZipArchive(url: epubCopy)
-            try zip.extractAll(to: extracted)
-            let info = try EPUBParser.parse(extractedRoot: extracted)
-            let book = Book(id: id, title: info.title, author: info.author,
-                            folder: folder, coverPath: info.coverPath,
-                            spine: info.spine, toc: info.toc, addedAt: Date())
-            books.insert(book, at: 0)
-            save()
-            return book
-        } catch {
-            importError = "导入失败：\(error.localizedDescription)"
-            return nil
-        }
+        let id = UUID()
+        let folder = "Books/\(id.uuidString)"
+        let directory = documentsURL.appendingPathComponent(folder)
+        let extracted = directory.appendingPathComponent("extracted")
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        let epubCopy = directory.appendingPathComponent("book.epub")
+        try fm.copyItem(at: sourceURL, to: epubCopy)
+        let zip = try ZipArchive(url: epubCopy)
+        try zip.extractAll(to: extracted)
+        let info = try EPUBParser.parse(extractedRoot: extracted)
+        return Book(id: id, title: info.title, author: info.author,
+                    folder: folder, coverPath: info.coverPath,
+                    spine: info.spine, toc: info.toc, addedAt: Date())
     }
 
     func delete(_ book: Book) {
