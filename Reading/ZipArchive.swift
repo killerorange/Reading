@@ -128,7 +128,7 @@ final class ZipArchive {
         var status = COMPRESSION_STATUS_OK
         compressed.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             guard let base = raw.baseAddress else { return }
-            stream.src_ptr = UnsafeMutablePointer<UInt8>(mutating: base.assumingMemoryBound(to: UInt8.self))
+            stream.src_ptr = base.assumingMemoryBound(to: UInt8.self)
             stream.src_size = compressed.count
             repeat {
                 stream.dst_ptr = dstBuffer
