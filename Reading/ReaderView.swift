@@ -8,7 +8,7 @@ struct ReaderView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var engine: ReaderEngine?
     @State private var errorText: String?
-    @State private var loading = false
+    @State private var opening = false
     @AppStorage("epub.zoom") private var zoom = 1.0
     @AppStorage("epub.dark") private var dark = false
 
@@ -32,15 +32,15 @@ struct ReaderView: View {
         .toolbar(.hidden, for: .navigationBar)
         .preferredColorScheme(dark ? .dark : .light)
         .task {
-            guard engine == nil, !loading else { return }
-            loading = true
+            guard engine == nil, !opening else { return }
+            opening = true
             let source = store.extractedDirectory(book)
             let key = book.id.uuidString
             do {
                 let parsed = try await Task.detached(priority: .userInitiated) {
                     try BookStore.open(source, key: key)
                 }.value
-                let created = ReaderEngine(book: parsed, zoom: zoom, dark: dark)
+                let created = ReaderEngine(book: parsed, progressKey: key, zoom: zoom, dark: dark)
                 let bookID = book.id
                 created.onProgress = { [weak store] spine, page, count in
                     store?.updateProgress(bookID: bookID, spineIndex: spine, page: page, pageCount: count)
@@ -49,7 +49,7 @@ struct ReaderView: View {
             } catch {
                 errorText = error.localizedDescription
             }
-            loading = false
+            opening = false
         }
     }
 }
@@ -66,6 +66,13 @@ private struct ReaderContent: View {
     var body: some View {
         ZStack {
             ReaderWebView(engine: engine).ignoresSafeArea()
+            if engine.loading {
+                ProgressView()
+                    .controlSize(.large)
+                    .padding(20)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 16))
+                    .allowsHitTesting(false)
+            }
             if engine.showBars {
                 VStack {
                     HStack {
@@ -95,7 +102,13 @@ private struct ReaderContent: View {
         .statusBarHidden(!engine.showBars)
         .onChange(of: dark) { _, value in engine.setDark(value) }
         .onChange(of: zoom) { _, value in engine.setZoom(value) }
-        .sheet(isPresented: $showTOC) { TOCView(engine: engine) }
+        .sheet(isPresented: $showTOC) {
+            // 只传值，不观察 engine：翻页、换章不会让上千行目录重算
+            TOCView(title: engine.book.title, entries: engine.book.toc, currentID: engine.currentTOCID) { entry in
+                showTOC = false
+                engine.open(path: entry.path, fragment: entry.fragment)
+            }
+        }
         .sheet(isPresented: $showTheme) {
             ThemePanel(zoom: $zoom)
                 .presentationDetents([.height(210)])
@@ -127,35 +140,81 @@ private struct ReaderWebView: UIViewRepresentable {
 }
 
 private struct TOCView: View {
-    @ObservedObject var engine: ReaderEngine
-    @Environment(\.dismiss) private var dismiss
-
-    private var currentID: Int? {
-        let indexByPath = Dictionary(engine.book.spine.enumerated().map { ($1.path, $0) },
-                                     uniquingKeysWith: { first, _ in first })
-        return engine.book.toc.last { (indexByPath[$0.path] ?? .max) <= engine.spineIndex }?.id
-    }
+    let title: String
+    let entries: [EPUBTOCEntry]
+    let currentID: Int?
+    let select: (EPUBTOCEntry) -> Void
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                List(engine.book.toc) { entry in
-                    Button {
-                        dismiss()
-                        engine.open(path: entry.path, fragment: entry.fragment)
-                    } label: {
-                        Text(entry.title)
-                            .padding(.leading, CGFloat(entry.depth) * 16)
-                            .foregroundStyle(entry.id == currentID ? Color.accentColor : Color.primary)
-                    }
-                    .id(entry.id)
-                }
-                .overlay { if engine.book.toc.isEmpty { Text("本书没有目录") } }
-                .onAppear { if let currentID { proxy.scrollTo(currentID, anchor: .center) } }
-            }
-            .navigationTitle(engine.book.title)
-            .navigationBarTitleDisplayMode(.inline)
+            TOCTable(entries: entries, currentID: currentID, select: select)
+                .ignoresSafeArea(edges: .bottom)
+                .overlay { if entries.isEmpty { Text("本书没有目录") } }
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
         }
+    }
+}
+
+/// UITableView：只创建可见行，按行号直接定位，上千章也能立即打开。
+private struct TOCTable: UIViewRepresentable {
+    let entries: [EPUBTOCEntry]
+    let currentID: Int?
+    let select: (EPUBTOCEntry) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITableView {
+        let table = InitialScrollTableView(frame: .zero, style: .plain)
+        table.rowHeight = 52                // 定高，免去逐行估算
+        table.estimatedRowHeight = 0
+        table.backgroundColor = .clear
+        table.initialRow = currentID        // id 即数组下标
+        table.register(UITableViewCell.self, forCellReuseIdentifier: "toc")
+        table.dataSource = context.coordinator
+        table.delegate = context.coordinator
+        return table
+    }
+
+    func updateUIView(_ table: UITableView, context: Context) {}
+
+    final class Coordinator: NSObject, UITableViewDataSource, UITableViewDelegate {
+        let parent: TOCTable
+        init(_ parent: TOCTable) { self.parent = parent }
+
+        func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+            parent.entries.count
+        }
+
+        func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+            let cell = tableView.dequeueReusableCell(withIdentifier: "toc", for: indexPath)
+            let entry = parent.entries[indexPath.row]
+            var content = cell.defaultContentConfiguration()
+            content.text = entry.title
+            content.textProperties.numberOfLines = 2
+            content.textProperties.color = entry.id == parent.currentID ? .tintColor : .label
+            content.directionalLayoutMargins.leading = 16 + CGFloat(entry.depth) * 16
+            cell.contentConfiguration = content
+            cell.backgroundColor = .clear
+            return cell
+        }
+
+        func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+            tableView.deselectRow(at: indexPath, animated: false)
+            parent.select(parent.entries[indexPath.row])
+        }
+    }
+}
+
+/// 首次有尺寸时滚到当前章。
+private final class InitialScrollTableView: UITableView {
+    var initialRow: Int?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let row = initialRow, bounds.height > 0, row < numberOfRows(inSection: 0) else { return }
+        initialRow = nil
+        scrollToRow(at: IndexPath(row: row, section: 0), at: .middle, animated: false)
     }
 }
 
@@ -172,13 +231,13 @@ private struct ThemePanel: View {
                 Slider(value: $draft, in: 0.8...1.6, step: 0.05) { editing in
                     if !editing { zoom = draft }   // 松手后再排版
                 }
-                Text("\(Int((draft * 100).rounded()))%").monospacedDigit().frame(width: 52)
+                percent(draft)
             }
             HStack {
                 Text("亮度")
                 Slider(value: $brightness, in: 0...1)
                     .onChange(of: brightness) { _, value in screen?.brightness = CGFloat(value) }
-                Text("\(Int((brightness * 100).rounded()))%").monospacedDigit().frame(width: 52)
+                percent(brightness)
             }
         }
         .padding(24)
@@ -188,5 +247,11 @@ private struct ThemePanel: View {
                 .compactMap { $0 as? UIWindowScene }.first?.screen
             brightness = Double(screen?.brightness ?? 0.5)
         }
+    }
+
+    private func percent(_ value: Double) -> some View {
+        Text("\(Int((value * 100).rounded()))%")
+            .monospacedDigit()
+            .frame(width: 52, alignment: .trailing)   // 两行定宽右对齐
     }
 }
