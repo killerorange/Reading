@@ -30,6 +30,7 @@ private struct ShelfView: View {
     @EnvironmentObject private var store: LibraryStore
     @State private var showImporter = false
     @State private var bookToDelete: Book?
+    @State private var readingBook: Book?
 
     private let columns = [GridItem(.flexible(), spacing: 16),
                            GridItem(.flexible(), spacing: 16),
@@ -44,8 +45,8 @@ private struct ShelfView: View {
                     ScrollView {
                         LazyVGrid(columns: columns, spacing: 20) {
                             ForEach(store.books) { book in
-                                NavigationLink {
-                                    ReaderView(book: book)
+                                Button {
+                                    readingBook = book
                                 } label: {
                                     BookCell(book: book)
                                 }
@@ -83,6 +84,9 @@ private struct ShelfView: View {
                         Image(systemName: "plus")
                     }
                 }
+            }
+            .fullScreenCover(item: $readingBook) { book in
+                ReaderView(book: book)
             }
             .sheet(isPresented: $showImporter) {
                 DocumentPicker { urls in
@@ -215,11 +219,11 @@ private struct SettingsView: View {
         NavigationStack {
             List {
                 Section("阅读") {
-                    LabeledContent("深色模式", value: "里程碑 2")
-                    LabeledContent("整体缩放", value: "里程碑 2")
+                    LabeledContent("深色模式", value: "阅读页内切换")
+                    LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
                 Section("关于") {
-                    LabeledContent("版本", value: "0.2.0（里程碑 1 阅读核心）")
+                    LabeledContent("版本", value: "0.3.0（Claude 阅读页集成）")
                 }
             }
             .navigationTitle("设置")
