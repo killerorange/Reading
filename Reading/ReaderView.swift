@@ -355,29 +355,29 @@ enum ReaderScript {
         (function() {
           var style = document.createElement('style');
           style.textContent = `
-            @font-face { font-family: 'DK-SONGTI'; src: local('Songti SC'); }
-            @font-face { font-family: 'DK-SONG'; src: local('Songti SC'); }
-            @font-face { font-family: 'STSong'; src: local('Songti SC'); }
-            @font-face { font-family: 'SimSun'; src: local('Songti SC'); }
-            @font-face { font-family: 'DK-KAITI'; src: local('Kaiti SC'); }
-            @font-face { font-family: 'KaiTi'; src: local('Kaiti SC'); }
-            @font-face { font-family: 'STKaiti'; src: local('Kaiti SC'); }
+            @font-face { font-family: 'DK-SONGTI'; src: local('STSongti-SC-Regular'), local('Songti SC'); }
+            @font-face { font-family: 'DK-SONG'; src: local('STSongti-SC-Regular'), local('Songti SC'); }
+            @font-face { font-family: 'STSong'; src: local('STSongti-SC-Regular'), local('Songti SC'); }
+            @font-face { font-family: 'SimSun'; src: local('STSongti-SC-Regular'), local('Songti SC'); }
+            @font-face { font-family: 'DK-KAITI'; src: local('STKaitiSC-Regular'), local('Kaiti SC'); }
+            @font-face { font-family: 'KaiTi'; src: local('STKaitiSC-Regular'), local('Kaiti SC'); }
+            @font-face { font-family: 'STKaiti'; src: local('STKaitiSC-Regular'), local('Kaiti SC'); }
             @font-face { font-family: 'DK-HEITI'; src: local('PingFang SC'); }
             @font-face { font-family: 'SimHei'; src: local('PingFang SC'); }
-            @font-face { font-family: 'DK-FANGSONG'; src: local('STFangsong'), local('Songti SC'); }
-            @font-face { font-family: 'zw'; src: local('Songti SC'), local('STSong'); }
-            @font-face { font-family: 'st'; src: local('Songti SC'), local('STSong'); }
-            @font-face { font-family: '宋体'; src: local('Songti SC'), local('STSong'); }
-            @font-face { font-family: 'kt'; src: local('Kaiti SC'), local('STKaiti'); }
-            @font-face { font-family: '楷体'; src: local('Kaiti SC'), local('STKaiti'); }
-            @font-face { font-family: 'fs'; src: local('STFangsong'), local('Songti SC'); }
-            @font-face { font-family: 'fangsong'; src: local('STFangsong'), local('Songti SC'); }
-            @font-face { font-family: '仿宋'; src: local('STFangsong'), local('Songti SC'); }
+            @font-face { font-family: 'DK-FANGSONG'; src: local('STFangsong'), local('STSongti-SC-Regular'), local('Songti SC'); }
+            @font-face { font-family: 'zw'; src: local('STSongti-SC-Regular'), local('Songti SC'), local('STSong'); }
+            @font-face { font-family: 'st'; src: local('STSongti-SC-Regular'), local('Songti SC'), local('STSong'); }
+            @font-face { font-family: '宋体'; src: local('STSongti-SC-Regular'), local('Songti SC'), local('STSong'); }
+            @font-face { font-family: 'kt'; src: local('STKaitiSC-Regular'), local('Kaiti SC'), local('STKaiti'); }
+            @font-face { font-family: '楷体'; src: local('STKaitiSC-Regular'), local('Kaiti SC'), local('STKaiti'); }
+            @font-face { font-family: 'fs'; src: local('STFangsong'), local('STSongti-SC-Regular'), local('Songti SC'); }
+            @font-face { font-family: 'fangsong'; src: local('STFangsong'), local('STSongti-SC-Regular'), local('Songti SC'); }
+            @font-face { font-family: '仿宋'; src: local('STFangsong'), local('STSongti-SC-Regular'), local('Songti SC'); }
             @font-face { font-family: 'xihei'; src: local('PingFang SC'); }
             @font-face { font-family: '细黑体'; src: local('PingFang SC'); }
             @font-face { font-family: 'DK-XIHEITI'; src: local('PingFang SC'); }
-            @font-face { font-family: 'DK-XIAOBIAOSONG'; src: local('Songti SC'), local('STSong'); }
-            @font-face { font-family: 'FangSong'; src: local('STFangsong'), local('Songti SC'); }
+            @font-face { font-family: 'DK-XIAOBIAOSONG'; src: local('STSongti-SC-Regular'), local('Songti SC'), local('STSong'); }
+            @font-face { font-family: 'FangSong'; src: local('STFangsong'), local('STSongti-SC-Regular'), local('Songti SC'); }
             html { height: 100%; }
             body {
               height: 100vh !important;
@@ -401,7 +401,7 @@ enum ReaderScript {
             table { max-width: 100% !important; break-inside: avoid; }
             pre { white-space: pre-wrap !important; word-break: break-all; }
             p { orphans: 2; widows: 2; margin-top: 0; margin-bottom: 0.4em; }
-            html { font-size: 14.5px; -webkit-text-size-adjust: 100%; }
+            html { font-size: 13.8px; -webkit-text-size-adjust: 100%; }
             .duokan-bleed, [class*="bleed"] {
               margin-left: -22px !important;
               margin-right: -22px !important;
@@ -424,6 +424,37 @@ enum ReaderScript {
           function post(msg) {
             window.webkit.messageHandlers.reader.postMessage(msg);
           }
+
+          function remapFonts() {
+            var map = {
+              'zw': "'STSongti-SC-Regular', serif",
+              'st': "'STSongti-SC-Regular', serif",
+              'dk-songti': "'STSongti-SC-Regular', serif",
+              'dk-song': "'STSongti-SC-Regular', serif",
+              'simsun': "'STSongti-SC-Regular', serif",
+              '宋体': "'STSongti-SC-Regular', serif",
+              'dk-xiaobiaosong': "'STSongti-SC-Regular', serif",
+              'kt': "'STKaitiSC-Regular', serif",
+              'dk-kaiti': "'STKaitiSC-Regular', serif",
+              'kaiti': "'STKaitiSC-Regular', serif",
+              '楷体': "'STKaitiSC-Regular', serif",
+              'fs': "'STFangsong', serif",
+              'fangsong': "'STFangsong', serif",
+              'dk-fangsong': "'STFangsong', serif",
+              '仿宋': "'STFangsong', serif",
+              'xihei': "'PingFang SC', sans-serif",
+              'dk-xiheiti': "'PingFang SC', sans-serif",
+              '细黑体': "'PingFang SC', sans-serif"
+            };
+            var els = document.querySelectorAll('body *');
+            for (var i = 0; i < els.length; i++) {
+              var el = els[i];
+              var fam = getComputedStyle(el).fontFamily || '';
+              var first = fam.split(',')[0].trim().replace(/["']/g, '').toLowerCase();
+              if (map[first]) el.style.fontFamily = map[first];
+            }
+          }
+          remapFonts();
 
           function setup() {
             var w = window.innerWidth;
