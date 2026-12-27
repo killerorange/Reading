@@ -186,11 +186,23 @@ function applyDark() {
 const factor = () => { const r = document.body.getBoundingClientRect(); return r.width ? W / r.width : 1; };
 const pageOfRect = (r, k) => Math.max(0, Math.floor((r.left * k + window.scrollX + 1) / W));
 
-function textNodes() {
+let index = null;   // 本次排版的文本节点与累计字数
+function textIndex() {
+  if (index) return index;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  return nodes;
+  const nodes = [], starts = [];
+  let total = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    // 空白和隐藏的脚注内容不参与定位，但字数照算（与旧进度兼容）
+    if (node.data.trim() && !node.parentElement.closest('.duokan-footnote-content, style, script')) {
+      nodes.push(node);
+      starts.push(total);
+    }
+    total += node.data.length;
+  }
+  index = { nodes, starts, total };
+  return index;
 }
 
 function measure() {
@@ -209,45 +221,53 @@ function measure() {
   document.documentElement.appendChild(marker);
 }
 
+// 节点末尾所在页；没有矩形（不可见）返回 -1
+function lastPageOf(node, range, k) {
+  range.selectNodeContents(node);
+  const rects = range.getClientRects();
+  return rects.length ? pageOfRect(rects[rects.length - 1], k) : -1;
+}
+
+// 页码随文档顺序递增，二分查找，翻页时只量十几个节点
 function offsetOfPage(target) {
+  const { nodes, starts, total } = textIndex();
   const k = factor(), range = document.createRange();
-  let total = 0;
-  for (const node of textNodes()) {
-    const length = node.data.length;
-    if (node.data.trim()) {
-      range.selectNodeContents(node);
-      if (Array.from(range.getClientRects()).some(r => r.width > 0 && pageOfRect(r, k) >= target)) {
-        let lo = 0, hi = length - 1;
-        while (lo < hi) {
-          const mid = (lo + hi) >> 1;
-          range.setStart(node, mid);
-          range.setEnd(node, mid + 1);
-          const rects = range.getClientRects();
-          if (rects.length && pageOfRect(rects[rects.length - 1], k) >= target) hi = mid; else lo = mid + 1;
-        }
-        return total + lo;
-      }
-    }
-    total += length;
+  let lo = 0, hi = nodes.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    let probe = mid, p = -1;
+    while (probe < hi && (p = lastPageOf(nodes[probe], range, k)) < 0) probe++;
+    if (p < 0 || p >= target) hi = mid; else lo = probe + 1;
   }
-  return total;
+  while (lo < nodes.length && lastPageOf(nodes[lo], range, k) < 0) lo++;
+  if (lo >= nodes.length) return total;
+  const node = nodes[lo];
+  let a = 0, b = node.data.length - 1;
+  while (a < b) {
+    const mid = (a + b) >> 1;
+    range.setStart(node, mid);
+    range.setEnd(node, mid + 1);
+    const rects = range.getClientRects();
+    if (rects.length && pageOfRect(rects[rects.length - 1], k) >= target) b = mid; else a = mid + 1;
+  }
+  return starts[lo] + a;
 }
 
 function pageOfOffset(offset) {
   if (offset <= 0) return 0;   // 章首可能是整页图片
-  const range = document.createRange();
-  let total = 0;
-  for (const node of textNodes()) {
-    const length = node.data.length;
-    if (offset < total + length) {
-      range.setStart(node, offset - total);
-      range.setEnd(node, offset - total + 1);
-      const rects = range.getClientRects();
-      return rects.length ? pageOfRect(rects[rects.length - 1], factor()) : 0;
-    }
-    total += length;
+  const { nodes, starts } = textIndex();
+  let lo = 0, hi = nodes.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (starts[mid] + nodes[mid].data.length <= offset) lo = mid + 1; else hi = mid;
   }
-  return count - 1;
+  if (lo >= nodes.length) return count - 1;
+  const at = Math.max(0, offset - starts[lo]);
+  const range = document.createRange();
+  range.setStart(nodes[lo], at);
+  range.setEnd(nodes[lo], at + 1);
+  const rects = range.getClientRects();
+  return rects.length ? pageOfRect(rects[rects.length - 1], factor()) : 0;
 }
 
 function pageOfFragment(id) {
@@ -297,11 +317,25 @@ function applyBleed(o) {
 }
 
 /* ---------- 等待资源 ---------- */
+const within = (promise, ms) => Promise.race([promise, new Promise(done => setTimeout(done, ms))]);
+
 async function resources() {
+  document.body.getBoundingClientRect();   // 触发排版，让用到的内嵌字体开始加载
   const fonts = [document.fonts.load('16px BookSong', '中'), document.fonts.load('16px BookKai', '中')];
-  const images = Array.from(document.images).map(i => i.decode().catch(() => {}));
-  const all = Promise.allSettled([...fonts, ...images]).then(() => document.fonts.ready);
-  await Promise.race([all, new Promise(done => setTimeout(done, 2500))]);
+  await within(Promise.allSettled(fonts).then(() => document.fonts.ready), 2500);
+  // load 事件后图片尺寸已确定，解码只影响首帧绘制，短等即可
+  await within(Promise.allSettled(Array.from(document.images).map(i => i.decode())), 250);
+}
+
+// 等滚动真正上屏再切换视图，避免闪一下旧页
+const painted = () => within(new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))), 80);
+
+function pageFor(t) {
+  if (t.type === 'last') return count - 1;
+  if (t.type === 'fragment') return pageOfFragment(t.id);
+  if (t.type === 'restore') return (t.count === count) ? t.page : pageOfOffset(t.offset);
+  if (t.type === 'offset') return pageOfOffset(t.offset);
+  return 0;
 }
 
 /* ---------- 对外接口 ---------- */
@@ -317,6 +351,7 @@ window.__reader = {
     fixViewport();
     window.scrollTo(0, 0);
     restore();
+    index = null;
     W = o.w; H = o.h; Z = o.zoom;
     baseStyles(o.fontBase);
     background = captureBackground();
@@ -328,16 +363,17 @@ window.__reader = {
     await resources();
     applyBleed(o);
     measure();
-    const t = o.target;
-    let p = 0;
-    if (t.type === 'last') p = count - 1;
-    else if (t.type === 'fragment') p = pageOfFragment(t.id);
-    else if (t.type === 'restore') p = (t.count === count) ? t.page : pageOfOffset(t.offset);
-    else if (t.type === 'offset') p = pageOfOffset(t.offset);
-    return goto(p);
+    const result = goto(pageFor(o.target));
+    await painted();
+    return result;
+  },
+  // 已排好版的页面跳到指定位置（预加载命中、章内目录跳转）
+  async jump(t) {
+    const result = goto(pageFor(t));
+    await painted();
+    return result;
   },
   goto,
-  fragment(id) { return goto(pageOfFragment(id)); },
   hit(x, y) {
     const el = document.elementFromPoint(x, y);
     const a = el && el.closest('a');
