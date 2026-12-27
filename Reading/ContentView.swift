@@ -75,8 +75,12 @@ private struct ShelfView: View {
                     .glassEffect(.regular, in: .rect(cornerRadius: 20))
                 }
             }
-            .navigationTitle("书架")
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text("书架").font(.title2.weight(.bold))
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showImporter = true
@@ -209,7 +213,13 @@ private struct PlaceholderView: View {
                     .multilineTextAlignment(.center)
             }
             .padding(32)
-            .navigationTitle(title)
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(title).font(.title2.weight(.bold))
+                }
+            }
         }
     }
 }
@@ -226,7 +236,13 @@ private struct SettingsView: View {
                     LabeledContent("版本", value: "0.3.0（Claude 阅读页集成）")
                 }
             }
-            .navigationTitle("设置")
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text("设置").font(.title2.weight(.bold))
+                }
+            }
         }
     }
 }
