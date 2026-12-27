@@ -279,9 +279,21 @@ struct WebReader: UIViewRepresentable {
 
         func load(fileURL: URL, rootURL: URL, initialPage: Int, fragment: String?) {
             guard let webView else { return }
+            // 内置宋体/楷体复制到书目录，供网页 @font-face 引用
+            let fontDir = rootURL.appendingPathComponent(".bookfonts")
+            let fm = FileManager.default
+            try? fm.createDirectory(at: fontDir, withIntermediateDirectories: true)
+            for name in ["BookSong", "BookKai"] {
+                let dest = fontDir.appendingPathComponent(name + ".woff2")
+                if !fm.fileExists(atPath: dest.path),
+                   let src = Bundle.main.url(forResource: name, withExtension: "woff2") {
+                    try? fm.copyItem(at: src, to: dest)
+                }
+            }
+            let fontDirPath = fontDir.absoluteString
             let viewportScript = WKUserScript(source: ReaderScript.viewportSource,
                                               injectionTime: .atDocumentStart, forMainFrameOnly: true)
-            let script = WKUserScript(source: ReaderScript.source(initialPage: initialPage, fragment: fragment),
+            let script = WKUserScript(source: ReaderScript.source(initialPage: initialPage, fragment: fragment, fontDir: fontDirPath),
                                       injectionTime: .atDocumentEnd, forMainFrameOnly: true)
             webView.configuration.userContentController.removeAllUserScripts()
             webView.configuration.userContentController.addUserScript(viewportScript)
@@ -349,12 +361,14 @@ enum ReaderScript {
     })();
     """
 
-    static func source(initialPage: Int, fragment: String?) -> String {
+    static func source(initialPage: Int, fragment: String?, fontDir: String) -> String {
         let fragmentJS = fragment.map { "'\($0.replacingOccurrences(of: "'", with: "\\'"))'" } ?? "null"
         return """
         (function() {
           var style = document.createElement('style');
           style.textContent = `
+            @font-face { font-family: 'BookSong'; src: url('\(fontDir)BookSong.woff2') format('woff2'); }
+            @font-face { font-family: 'BookKai'; src: url('\(fontDir)BookKai.woff2') format('woff2'); }
             @font-face { font-family: 'DK-SONGTI'; src: local('STSongti-SC-Regular'), local('Songti SC'); }
             @font-face { font-family: 'DK-SONG'; src: local('STSongti-SC-Regular'), local('Songti SC'); }
             @font-face { font-family: 'STSong'; src: local('STSongti-SC-Regular'), local('Songti SC'); }
@@ -427,21 +441,21 @@ enum ReaderScript {
 
           function remapFonts() {
             var map = {
-              'zw': "'STSongti-SC-Regular', serif",
-              'st': "'STSongti-SC-Regular', serif",
-              'dk-songti': "'STSongti-SC-Regular', serif",
-              'dk-song': "'STSongti-SC-Regular', serif",
-              'simsun': "'STSongti-SC-Regular', serif",
-              '宋体': "'STSongti-SC-Regular', serif",
-              'dk-xiaobiaosong': "'STSongti-SC-Regular', serif",
-              'kt': "'STKaitiSC-Regular', serif",
-              'dk-kaiti': "'STKaitiSC-Regular', serif",
-              'kaiti': "'STKaitiSC-Regular', serif",
-              '楷体': "'STKaitiSC-Regular', serif",
-              'fs': "'STFangsong', serif",
-              'fangsong': "'STFangsong', serif",
-              'dk-fangsong': "'STFangsong', serif",
-              '仿宋': "'STFangsong', serif",
+              'zw': "'BookSong', serif",
+              'st': "'BookSong', serif",
+              'dk-songti': "'BookSong', serif",
+              'dk-song': "'BookSong', serif",
+              'simsun': "'BookSong', serif",
+              '宋体': "'BookSong', serif",
+              'dk-xiaobiaosong': "'BookSong', serif",
+              'kt': "'BookKai', serif",
+              'dk-kaiti': "'BookKai', serif",
+              'kaiti': "'BookKai', serif",
+              '楷体': "'BookKai', serif",
+              'fs': "'BookSong', serif",
+              'fangsong': "'BookSong', serif",
+              'dk-fangsong': "'BookSong', serif",
+              '仿宋': "'BookSong', serif",
               'xihei': "'PingFang SC', sans-serif",
               'dk-xiheiti': "'PingFang SC', sans-serif",
               '细黑体': "'PingFang SC', sans-serif"

@@ -15,6 +15,8 @@
 		AA0000000000000000000016 /* EPUBParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000036 /* EPUBParser.swift */; };
 		AA0000000000000000000017 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000037 /* LibraryStore.swift */; };
 		AA0000000000000000000018 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000038 /* ReaderView.swift */; };
+		AA0000000000000000000019 /* BookSong.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000039 /* BookSong.woff2 */; };
+		AA0000000000000000000020 /* BookKai.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000040 /* BookKai.woff2 */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -26,6 +28,8 @@
 		AA0000000000000000000036 /* EPUBParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBParser.swift; sourceTree = "<group>"; };
 		AA0000000000000000000037 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
 		AA0000000000000000000038 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000039 /* BookSong.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = BookSong.woff2; sourceTree = "<group>"; };
+		AA0000000000000000000040 /* BookKai.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = BookKai.woff2; sourceTree = "<group>"; };
 		AA0000000000000000000029 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0000000000000000000024 /* Reading.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Reading.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -55,7 +59,9 @@
 				AA0000000000000000000021 /* ReadingApp.swift */,
 				AA0000000000000000000022 /* ContentView.swift */,
 				AA0000000000000000000023 /* Assets.xcassets */,
-				AA0000000000000000000029 /* Info.plist */,
+				AA0000000000000000000039 /* BookSong.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = BookSong.woff2; sourceTree = "<group>"; };
+		AA0000000000000000000040 /* BookKai.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = BookKai.woff2; sourceTree = "<group>"; };
+		AA0000000000000000000029 /* Info.plist */,
 				AA0000000000000000000034 /* Models.swift */,
 				AA0000000000000000000035 /* ZipArchive.swift */,
 				AA0000000000000000000036 /* EPUBParser.swift */,
@@ -133,6 +139,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0000000000000000000013 /* Assets.xcassets in Resources */,
+				AA0000000000000000000019 /* BookSong.woff2 in Resources */,
+				AA0000000000000000000020 /* BookKai.woff2 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
