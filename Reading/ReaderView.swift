@@ -365,6 +365,18 @@ enum ReaderScript {
             @font-face { font-family: 'DK-HEITI'; src: local('PingFang SC'); }
             @font-face { font-family: 'SimHei'; src: local('PingFang SC'); }
             @font-face { font-family: 'DK-FANGSONG'; src: local('STFangsong'), local('Songti SC'); }
+            @font-face { font-family: 'zw'; src: local('Songti SC'), local('STSong'); }
+            @font-face { font-family: 'st'; src: local('Songti SC'), local('STSong'); }
+            @font-face { font-family: '宋体'; src: local('Songti SC'), local('STSong'); }
+            @font-face { font-family: 'kt'; src: local('Kaiti SC'), local('STKaiti'); }
+            @font-face { font-family: '楷体'; src: local('Kaiti SC'), local('STKaiti'); }
+            @font-face { font-family: 'fs'; src: local('STFangsong'), local('Songti SC'); }
+            @font-face { font-family: 'fangsong'; src: local('STFangsong'), local('Songti SC'); }
+            @font-face { font-family: '仿宋'; src: local('STFangsong'), local('Songti SC'); }
+            @font-face { font-family: 'xihei'; src: local('PingFang SC'); }
+            @font-face { font-family: '细黑体'; src: local('PingFang SC'); }
+            @font-face { font-family: 'DK-XIHEITI'; src: local('PingFang SC'); }
+            @font-face { font-family: 'DK-XIAOBIAOSONG'; src: local('Songti SC'), local('STSong'); }
             @font-face { font-family: 'FangSong'; src: local('STFangsong'), local('Songti SC'); }
             html { height: 100%; }
             body {
@@ -372,6 +384,8 @@ enum ReaderScript {
               box-sizing: border-box !important;
               margin: 0 !important;
               padding: 44px 22px 36px 22px !important;
+              color: #333;
+              line-height: 1.7;
               column-width: calc(100vw - 44px) !important;
               column-gap: 44px !important;
               column-fill: auto !important;
@@ -386,7 +400,8 @@ enum ReaderScript {
             }
             table { max-width: 100% !important; break-inside: avoid; }
             pre { white-space: pre-wrap !important; word-break: break-all; }
-            p { orphans: 2; widows: 2; }
+            p { orphans: 2; widows: 2; margin-top: 0; margin-bottom: 0.4em; }
+            html { font-size: 14.5px; -webkit-text-size-adjust: 100%; }
             .duokan-bleed, [class*="bleed"] {
               margin-left: -22px !important;
               margin-right: -22px !important;
