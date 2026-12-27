@@ -10,22 +10,22 @@
 		AA0000000000000000000011 /* ReadingApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000021 /* ReadingApp.swift */; };
 		AA0000000000000000000012 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000022 /* ContentView.swift */; };
 		AA0000000000000000000013 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000023 /* Assets.xcassets */; };
-		AA0000000000000000000014 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000024 /* Models.swift */; };
-		AA0000000000000000000015 /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000025 /* ZipArchive.swift */; };
-		AA0000000000000000000016 /* EPUBParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000026 /* EPUBParser.swift */; };
-		AA0000000000000000000017 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000027 /* LibraryStore.swift */; };
-		AA0000000000000000000018 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000028 /* ReaderView.swift */; };
+		AA0000000000000000000014 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000034 /* Models.swift */; };
+		AA0000000000000000000015 /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000035 /* ZipArchive.swift */; };
+		AA0000000000000000000016 /* EPUBParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000036 /* EPUBParser.swift */; };
+		AA0000000000000000000017 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000037 /* LibraryStore.swift */; };
+		AA0000000000000000000018 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000038 /* ReaderView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		AA0000000000000000000021 /* ReadingApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingApp.swift; sourceTree = "<group>"; };
 		AA0000000000000000000022 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000023 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		AA0000000000000000000024 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
-		AA0000000000000000000025 /* ZipArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchive.swift; sourceTree = "<group>"; };
-		AA0000000000000000000026 /* EPUBParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBParser.swift; sourceTree = "<group>"; };
-		AA0000000000000000000027 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
-		AA0000000000000000000028 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000034 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		AA0000000000000000000035 /* ZipArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchive.swift; sourceTree = "<group>"; };
+		AA0000000000000000000036 /* EPUBParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBParser.swift; sourceTree = "<group>"; };
+		AA0000000000000000000037 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
+		AA0000000000000000000038 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000029 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0000000000000000000024 /* Reading.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Reading.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -56,11 +56,11 @@
 				AA0000000000000000000022 /* ContentView.swift */,
 				AA0000000000000000000023 /* Assets.xcassets */,
 				AA0000000000000000000029 /* Info.plist */,
-				AA0000000000000000000024 /* Models.swift */,
-				AA0000000000000000000025 /* ZipArchive.swift */,
-				AA0000000000000000000026 /* EPUBParser.swift */,
-				AA0000000000000000000027 /* LibraryStore.swift */,
-				AA0000000000000000000028 /* ReaderView.swift */,
+				AA0000000000000000000034 /* Models.swift */,
+				AA0000000000000000000035 /* ZipArchive.swift */,
+				AA0000000000000000000036 /* EPUBParser.swift */,
+				AA0000000000000000000037 /* LibraryStore.swift */,
+				AA0000000000000000000038 /* ReaderView.swift */,
 			);
 			path = Reading;
 			sourceTree = "<group>";
@@ -68,12 +68,6 @@
 		AA0000000000000000000043 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AA0000000000000000000024 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
-		AA0000000000000000000025 /* ZipArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchive.swift; sourceTree = "<group>"; };
-		AA0000000000000000000026 /* EPUBParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBParser.swift; sourceTree = "<group>"; };
-		AA0000000000000000000027 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
-		AA0000000000000000000028 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
-		AA0000000000000000000029 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0000000000000000000024 /* Reading.app */,
 			);
 			name = Products;
