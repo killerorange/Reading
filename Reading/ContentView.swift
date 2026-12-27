@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var store: LibraryStore
@@ -82,14 +83,16 @@ private struct ShelfView: View {
                     }
                 }
             }
-            .fileImporter(isPresented: $showImporter,
-                          allowedContentTypes: [.epub],
-                          allowsMultipleSelection: true) { result in
-                if case .success(let urls) = result {
+            .sheet(isPresented: $showImporter) {
+                DocumentPicker { urls in
                     for url in urls {
                         store.importEPUB(from: url)
                     }
+                    showImporter = false
+                } onCancel: {
+                    showImporter = false
                 }
+                .ignoresSafeArea()
             }
             .alert("导入失败", isPresented: Binding(
                 get: { store.importError != nil },
@@ -219,6 +222,44 @@ private struct SettingsView: View {
                 }
             }
             .navigationTitle("设置")
+        }
+    }
+}
+
+
+/// UIKit 文档选择器：绕开 SwiftUI fileImporter 在 iOS 26 上的回调问题。
+struct DocumentPicker: UIViewControllerRepresentable {
+    var onPick: ([URL]) -> Void
+    var onCancel: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick, onCancel: onCancel)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.epub], asCopy: true)
+        picker.allowsMultipleSelection = true
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: ([URL]) -> Void
+        let onCancel: () -> Void
+
+        init(onPick: @escaping ([URL]) -> Void, onCancel: @escaping () -> Void) {
+            self.onPick = onPick
+            self.onCancel = onCancel
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            onPick(urls)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onCancel()
         }
     }
 }
