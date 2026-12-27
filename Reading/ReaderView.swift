@@ -57,6 +57,8 @@ struct ReaderView: View {
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
+        .statusBarHidden(true)
         .sheet(isPresented: $showTOC) {
             tocSheet
         }
@@ -277,9 +279,12 @@ struct WebReader: UIViewRepresentable {
 
         func load(fileURL: URL, rootURL: URL, initialPage: Int, fragment: String?) {
             guard let webView else { return }
+            let viewportScript = WKUserScript(source: ReaderScript.viewportSource,
+                                              injectionTime: .atDocumentStart, forMainFrameOnly: true)
             let script = WKUserScript(source: ReaderScript.source(initialPage: initialPage, fragment: fragment),
                                       injectionTime: .atDocumentEnd, forMainFrameOnly: true)
             webView.configuration.userContentController.removeAllUserScripts()
+            webView.configuration.userContentController.addUserScript(viewportScript)
             webView.configuration.userContentController.addUserScript(script)
             webView.loadFileURL(fileURL, allowingReadAccessTo: rootURL)
         }
@@ -329,6 +334,21 @@ struct WebReader: UIViewRepresentable {
 // MARK: - 注入脚本：分页 + 字体映射 + 点按
 
 enum ReaderScript {
+    static let viewportSource = """
+    (function() {
+      function fix() {
+        var metas = document.querySelectorAll('meta[name=viewport]');
+        var meta = metas.length ? metas[0] : document.createElement('meta');
+        meta.setAttribute('name', 'viewport');
+        meta.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
+        if (!metas.length && document.head) document.head.appendChild(meta);
+        for (var i = 1; i < metas.length; i++) metas[i].remove();
+      }
+      fix();
+      document.addEventListener('DOMContentLoaded', fix);
+    })();
+    """
+
     static func source(initialPage: Int, fragment: String?) -> String {
         let fragmentJS = fragment.map { "'\($0.replacingOccurrences(of: "'", with: "\\'"))'" } ?? "null"
         return """
@@ -351,7 +371,7 @@ enum ReaderScript {
               height: 100vh !important;
               box-sizing: border-box !important;
               margin: 0 !important;
-              padding: 56px 22px 44px 22px !important;
+              padding: 44px 22px 36px 22px !important;
               column-width: calc(100vw - 44px) !important;
               column-gap: 44px !important;
               column-fill: auto !important;
@@ -367,6 +387,14 @@ enum ReaderScript {
             table { max-width: 100% !important; break-inside: avoid; }
             pre { white-space: pre-wrap !important; word-break: break-all; }
             p { orphans: 2; widows: 2; }
+            .duokan-bleed, [class*="bleed"] {
+              margin-left: -22px !important;
+              margin-right: -22px !important;
+              width: calc(100% + 44px) !important;
+              max-width: none !important;
+              break-inside: avoid;
+            }
+            .duokan-bleed img, [class*="bleed"] img { width: 100% !important; }
           `;
           document.head.appendChild(style);
 

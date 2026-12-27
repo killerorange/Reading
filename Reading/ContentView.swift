@@ -22,6 +22,7 @@ struct ContentView: View {
                 SettingsView()
             }
         }
+        .preferredColorScheme(.light)
     }
 }
 
