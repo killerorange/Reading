@@ -93,12 +93,21 @@ final class LibraryStore: ObservableObject {
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         let epubCopy = directory.appendingPathComponent("book.epub")
         try fm.copyItem(at: sourceURL, to: epubCopy)
-        let zip = try ZipArchive(url: epubCopy)
-        try zip.extractAll(to: extracted)
-        let info = try EPUBParser.parse(extractedRoot: extracted)
+        try ZipArchive.extract(epubCopy, to: extracted)
+        let info = try EPUBParser.parse(root: extracted, key: id.uuidString)
+        let coverPath = info.coverURL.map { url -> String in
+            let rootPath = extracted.standardizedFileURL.path + "/"
+            let path = url.standardizedFileURL.path
+            return path.hasPrefix(rootPath) ? String(path.dropFirst(rootPath.count)) : url.lastPathComponent
+        }
+        let toc = info.toc.map { entry in
+            TOCItem(title: entry.title,
+                    href: entry.path + (entry.fragment.map { "#\($0)" } ?? ""),
+                    level: entry.depth)
+        }
         return Book(id: id, title: info.title, author: info.author,
-                    folder: folder, coverPath: info.coverPath,
-                    spine: info.spine, toc: info.toc, addedAt: Date())
+                    folder: folder, coverPath: coverPath,
+                    spine: info.spine.map(\.path), toc: toc, addedAt: Date())
     }
 
     func delete(_ book: Book) {
