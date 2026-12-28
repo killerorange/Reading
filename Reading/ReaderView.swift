@@ -7,6 +7,8 @@ struct ReaderView: View {
     var progressKey: String? = nil
     /// 从笔记列表打开时传入
     var jump: NoteLocation? = nil
+    /// 书架现名（改名后目录标题同步），不传用书内元数据
+    var displayTitle: String? = nil
     var onProgress: ((_ spineIndex: Int, _ spineCount: Int, _ page: Int, _ pageCount: Int) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
@@ -17,11 +19,12 @@ struct ReaderView: View {
     @Environment(\.colorScheme) private var colorScheme
     private var dark: Bool { AppAppearance.isDark(appearance, system: colorScheme) }
 
-    init(url: URL, progressKey: String? = nil, jump: NoteLocation? = nil,
+    init(url: URL, progressKey: String? = nil, jump: NoteLocation? = nil, displayTitle: String? = nil,
          onProgress: ((_ spineIndex: Int, _ spineCount: Int, _ page: Int, _ pageCount: Int) -> Void)? = nil) {
         self.url = url
         self.progressKey = progressKey
         self.jump = jump
+        self.displayTitle = displayTitle
         self.onProgress = onProgress
     }
 
@@ -29,7 +32,7 @@ struct ReaderView: View {
         ZStack {
             (dark ? Color(white: 0.08) : Color.white).ignoresSafeArea()
             if let engine {
-                ReaderContent(engine: engine, zoom: $zoom, dark: dark, toggleDark: { appearance = dark ? "light" : "dark" }, close: { dismiss() })
+                ReaderContent(engine: engine, zoom: $zoom, dark: dark, displayTitle: displayTitle, toggleDark: { appearance = dark ? "light" : "dark" }, close: { dismiss() })
             } else if let errorText {
                 VStack(spacing: 16) {
                     Text(errorText).multilineTextAlignment(.center)
@@ -69,6 +72,7 @@ private struct ReaderContent: View {
     @ObservedObject var engine: ReaderEngine
     @Binding var zoom: Double
     let dark: Bool
+    let displayTitle: String?
     let toggleDark: () -> Void
     let close: () -> Void
 
@@ -119,7 +123,7 @@ private struct ReaderContent: View {
         .onChange(of: zoom) { _, value in engine.setZoom(value) }
         .sheet(isPresented: $showTOC) {
             // 只传值，不观察 engine：翻页、换章不会让上千行目录重算
-            TOCView(title: engine.book.title, entries: engine.book.toc, currentID: engine.currentTOCID) { entry in
+            TOCView(title: displayTitle ?? engine.book.title, entries: engine.book.toc, currentID: engine.currentTOCID) { entry in
                 showTOC = false
                 engine.open(path: entry.path, fragment: entry.fragment)
             }
