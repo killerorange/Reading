@@ -80,6 +80,7 @@ private struct ReaderContent: View {
     @State private var showTheme = false
     @State private var showMore = false
     @State private var showSearch = false
+    @State private var showTypography = false
 
     var body: some View {
         ZStack {
@@ -129,8 +130,13 @@ private struct ReaderContent: View {
             }
         }
         .sheet(isPresented: $showMore) {
-            MorePanel { showMore = false; showSearch = true }
+            MorePanel(openSearch: { showMore = false; showSearch = true },
+                      openTypography: { showMore = false; showTypography = true })
                 .presentationDetents([.height(220)])
+        }
+        .sheet(isPresented: $showTypography) {
+            TypographyPanel(engine: engine)
+                .presentationDetents([.height(460)])
         }
         .sheet(isPresented: $showSearch) {
             BookSearchView(engine: engine)
