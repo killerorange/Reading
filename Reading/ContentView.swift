@@ -21,7 +21,6 @@ struct ContentView: View {
                 SettingsView()
             }
         }
-        .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
     }
 }
 
