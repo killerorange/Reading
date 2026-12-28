@@ -606,7 +606,7 @@ private struct SettingsView: View {
                     LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
                 Section("关于") {
-                    LabeledContent("版本", value: "0.8.0（全文搜索）")
+                    LabeledContent("版本", value: "0.8.1（全文搜索）")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
