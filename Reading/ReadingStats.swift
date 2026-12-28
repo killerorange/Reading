@@ -124,6 +124,11 @@ final class ReadingStats: ObservableObject {
             .sorted { $0.seconds > $1.seconds }
     }
 
+    /// 某本书累计时长
+    func seconds(for bookKey: String) -> Int {
+        Int(data.days.values.reduce(0) { $0 + ($1[bookKey] ?? 0) })
+    }
+
     var totalSeconds: Int {
         Int(data.days.values.reduce(0) { $0 + $1.values.reduce(0, +) })
     }
