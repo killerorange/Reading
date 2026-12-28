@@ -11,12 +11,10 @@ struct ContentView: View {
                 ShelfView()
             }
             Tab("笔记", systemImage: "highlighter") {
-                PlaceholderView(title: "笔记", systemImage: "highlighter",
-                                message: "高亮和想法会出现在这里")
+                NotesTabView()
             }
-            Tab("阅读时间", systemImage: "clock") {
-                PlaceholderView(title: "阅读时间", systemImage: "clock",
-                                message: "今日与累计阅读时长会出现在这里")
+            Tab("阅读统计", systemImage: "chart.bar") {
+                StatsView()
             }
             Tab("设置", systemImage: "gearshape") {
                 SettingsView()
@@ -26,10 +24,36 @@ struct ContentView: View {
     }
 }
 
+/// 自定义顶栏：iOS 26 工具栏会把标题文字压成省略号，标题改自己排一行。
+private struct PageHeader: View {
+    let title: String
+    var onAdd: (() -> Void)? = nil
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .font(.title2.weight(.bold))
+            Spacer()
+            if let onAdd {
+                Button(action: onAdd) {
+                    Image(systemName: "plus")
+                        .font(.headline)
+                        .frame(width: 36, height: 36)
+                }
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel("导入书籍")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+}
+
 private struct ShelfView: View {
     @EnvironmentObject private var store: LibraryStore
     @State private var showImporter = false
     @State private var bookToDelete: Book?
+    @State private var bookToEdit: Book?
     @State private var readingBook: Book?
 
     private let columns = [GridItem(.flexible(), spacing: 16),
@@ -52,6 +76,11 @@ private struct ShelfView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu {
+                                    Button {
+                                        bookToEdit = book
+                                    } label: {
+                                        Label("编辑书名/作者", systemImage: "pencil")
+                                    }
                                     Button(role: .destructive) {
                                         bookToDelete = book
                                     } label: {
@@ -75,22 +104,19 @@ private struct ShelfView: View {
                     .glassEffect(.regular, in: .rect(cornerRadius: 20))
                 }
             }
-            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text("书架").font(.title2.weight(.bold))
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showImporter = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                }
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top) {
+                PageHeader(title: "书架") { showImporter = true }
+            }
+            .sheet(item: $bookToEdit) { book in
+                EditBookView(book: book)
             }
             .fullScreenCover(item: $readingBook) { book in
-                ReaderView(book: book)
+                ReaderView(url: store.extractedDirectory(book),
+                           progressKey: book.id.uuidString) { spine, _, page, count in
+                    store.updateProgress(bookID: book.id, spineIndex: spine, page: page, pageCount: count)
+                }
             }
             .sheet(isPresented: $showImporter) {
                 DocumentPicker { urls in
@@ -213,14 +239,212 @@ private struct PlaceholderView: View {
                     .multilineTextAlignment(.center)
             }
             .padding(32)
-            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text(title).font(.title2.weight(.bold))
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top) {
+                PageHeader(title: title)
+            }
+        }
+    }
+}
+
+/// 笔记标签页：嵌入 Claude 的 NotesListView，点条目跳回原文。
+private struct NotesTabView: View {
+    @EnvironmentObject private var store: LibraryStore
+    @State private var jumpRequest: JumpRequest?
+
+    private struct JumpRequest: Identifiable {
+        let book: Book
+        let location: NoteLocation
+        var id: String { book.id.uuidString + location.chapterPath }
+    }
+
+    var body: some View {
+        NavigationStack {
+            NotesListView(bookInfo: { key in
+                guard let book = store.books.first(where: { $0.id.uuidString == key }) else { return nil }
+                let cover = store.coverURL(book).flatMap { UIImage(contentsOfFile: $0.path) }
+                return (title: book.title, cover: cover)
+            }) { location in
+                if let book = store.books.first(where: { $0.id.uuidString == location.bookKey }) {
+                    jumpRequest = JumpRequest(book: book, location: location)
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top) {
+                PageHeader(title: "笔记")
+            }
+            .fullScreenCover(item: $jumpRequest) { request in
+                ReaderView(url: store.extractedDirectory(request.book),
+                           progressKey: request.book.id.uuidString,
+                           jump: request.location) { spine, _, page, count in
+                    store.updateProgress(bookID: request.book.id, spineIndex: spine,
+                                         page: page, pageCount: count)
                 }
             }
         }
+    }
+}
+
+/// 阅读统计：日/周/月/年/全部分区，数据来自 ReadingStats。
+private struct StatsView: View {
+    @ObservedObject private var stats = ReadingStats.shared
+    @State private var range: StatsRange = .week
+    private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
+                                                   (.year, "年"), (.all, "全部")]
+
+    private var interval: DateInterval { stats.interval(range) }
+    private var total: Int { stats.total(in: interval) }
+    private var ranking: [BookReading] { stats.ranking(in: interval) }
+
+    /// 柱状图数据：日/周/月按天，年按月，全部按年。
+    private var bars: [(label: String, seconds: Int)] {
+        let daily = stats.daily(in: interval)
+        switch range {
+        case .day, .week, .month:
+            let f = DateFormatter(); f.dateFormat = range == .month ? "d" : "E"
+            return daily.map { (f.string(from: $0.date), $0.seconds) }
+        case .year:
+            let f = DateFormatter(); f.dateFormat = "M月"
+            var sums: [Int: Int] = [:]
+            for d in daily { sums[Calendar.current.component(.month, from: d.date), default: 0] += d.seconds }
+            return (1...12).map { ("\($0)月", sums[$0] ?? 0) }
+        case .all:
+            var sums: [Int: Int] = [:]
+            for d in daily { sums[Calendar.current.component(.year, from: d.date), default: 0] += d.seconds }
+            return sums.keys.sorted().map { ("\($0)", sums[$0] ?? 0) }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    Picker("统计范围", selection: $range) {
+                        ForEach(ranges, id: \.0) { Text($0.1).tag($0.0) }
+                    }
+                    .pickerStyle(.segmented)
+
+                    HStack(spacing: 12) {
+                        statCard(title: "本期时长", value: format(total))
+                        statCard(title: "阅读天数", value: "\(stats.readingDayCount) 天")
+                        statCard(title: "连续阅读", value: "\(stats.currentStreak) 天")
+                    }
+
+                    if bars.contains(where: { $0.seconds > 0 }) {
+                        barChart
+                    } else {
+                        Text("这个区间还没有阅读记录")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .padding(.vertical, 24)
+                    }
+
+                    if !ranking.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("单书排行").font(.headline)
+                            ForEach(ranking) { item in
+                                HStack {
+                                    Text(item.title).lineLimit(1)
+                                    Spacer()
+                                    Text(format(item.seconds)).foregroundStyle(.secondary)
+                                }
+                                .font(.subheadline)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    Text("累计阅读 \(format(stats.totalSeconds)) · 最长连续 \(stats.longestStreak) 天")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(16)
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top) {
+                PageHeader(title: "阅读统计")
+            }
+        }
+    }
+
+    private func statCard(title: String, value: String) -> some View {
+        VStack(spacing: 4) {
+            Text(value).font(.headline)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 14)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var barChart: some View {
+        let maxSeconds = max(1, bars.map(\.seconds).max() ?? 1)
+        return HStack(alignment: .bottom, spacing: bars.count > 14 ? 2 : 6) {
+            ForEach(Array(bars.enumerated()), id: \.offset) { _, bar in
+                VStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(bar.seconds > 0 ? Color.accentColor : Color(.systemGray5))
+                        .frame(height: max(3, 110 * CGFloat(bar.seconds) / CGFloat(maxSeconds)))
+                    if bars.count <= 14 {
+                        Text(bar.label).font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: 140, alignment: .bottom)
+    }
+
+    private func format(_ seconds: Int) -> String {
+        if seconds < 60 { return "\(seconds) 秒" }
+        let minutes = seconds / 60
+        if minutes < 60 { return "\(minutes) 分钟" }
+        let hours = minutes / 60, rest = minutes % 60
+        return rest == 0 ? "\(hours) 小时" : "\(hours) 小时 \(rest) 分"
+    }
+}
+
+/// 书架长按编辑书名/作者。
+private struct EditBookView: View {
+    @EnvironmentObject private var store: LibraryStore
+    @Environment(\.dismiss) private var dismiss
+    let book: Book
+    @State private var title: String
+    @State private var author: String
+
+    init(book: Book) {
+        self.book = book
+        _title = State(initialValue: book.title)
+        _author = State(initialValue: book.author)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("书名") {
+                    TextField("书名", text: $title)
+                }
+                Section("作者") {
+                    TextField("作者（可空）", text: $author)
+                }
+            }
+            .navigationTitle("编辑书籍")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        store.updateMetadata(bookID: book.id, title: title, author: author)
+                        dismiss()
+                    }
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }
 
@@ -233,15 +457,13 @@ private struct SettingsView: View {
                     LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
                 Section("关于") {
-                    LabeledContent("版本", value: "0.3.0（Claude 阅读页集成）")
+                    LabeledContent("版本", value: "0.4.0（注释/高亮/笔记/统计）")
                 }
             }
-            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text("设置").font(.title2.weight(.bold))
-                }
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top) {
+                PageHeader(title: "设置")
             }
         }
     }
