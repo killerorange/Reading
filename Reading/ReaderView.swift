@@ -15,7 +15,7 @@ struct ReaderView: View {
     @AppStorage("epub.zoom") private var zoom = 1.0
     @AppStorage("app.appearance") private var appearance = "system"
     @Environment(\.colorScheme) private var colorScheme
-    private var dark: Bool { colorScheme == .dark }
+    private var dark: Bool { appearance == "dark" || (appearance == "system" && colorScheme == .dark) }
 
     init(url: URL, progressKey: String? = nil, jump: NoteLocation? = nil,
          onProgress: ((_ spineIndex: Int, _ spineCount: Int, _ page: Int, _ pageCount: Int) -> Void)? = nil) {
