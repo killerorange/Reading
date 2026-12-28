@@ -178,6 +178,7 @@ extension ReaderEngine {
             },
             ReaderOverlayView.textButton("高亮") { [weak self] in self?.showStyles(near: rect) },
             ReaderOverlayView.textButton("笔记") { [weak self] in self?.newNote() },
+            ReaderOverlayView.textButton("编辑") { [weak self] in self?.editSelection() },
         ], near: rect)
     }
 
@@ -205,6 +206,25 @@ extension ReaderEngine {
                 item.thought = text
                 if let style = replaced.last?.style { item.style = style }
                 self?.insert(item, replacing: replaced)
+            }
+        }
+    }
+
+    /// 选字编辑：改字或删除（清空保存即删除），写回本章文件并重排
+    private func editSelection() {
+        overlay.hideMenu()
+        guard let spine = currentSpine else { return }
+        script("return window.__marks.anchor();") { [weak self] info in
+            guard let self, let info, let anchor = TextAnchor(js: info) else { return }
+            self.clearSelection()
+            let path = self.book.spine[spine].path
+            self.editDraft = NoteDraft(quote: "编辑原文（清空保存即删除）", initial: anchor.quote) { [weak self] text in
+                guard let self else { return }
+                let ok = BookEditor.editOnce(extracted: self.book.rootURL, chapterPath: path,
+                                             quote: anchor.quote, prefix: anchor.prefix,
+                                             suffix: anchor.suffix, replacement: text)
+                self.editMessage = ok ? "已保存修改" : "没找到原文位置，未修改（跨标签选区暂不支持）"
+                if ok { self.reloadChapter() }
             }
         }
     }
