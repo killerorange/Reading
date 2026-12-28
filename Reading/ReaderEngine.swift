@@ -15,6 +15,8 @@ private final class ReaderPage {
     var page = 0
     var count = 1
     var offset = 0
+    var notes: [PageNote] = []  // 当前页脚注热点
+    var bodyFont: CGFloat = 13
 
     init(webView: WKWebView) { self.webView = webView }
 }
@@ -71,6 +73,10 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     var selectionBusy = false
     var pendingSelection: (body: String, arguments: [String: Any], finish: Bool)?
     var selectedText = ""
+    var edgeTask: Task<Void, Never>?
+    var edgeDirection = 0
+    var finger = CGPoint.zero           // 手指位置（判断是否到边缘）
+    var selectionPoint = CGPoint.zero   // 用来取字的位置
     private var storeWatch: AnyCancellable?
     private var jumpTarget: (spine: Int, anchor: TextAnchor)?
     private let schemeHandler: ReaderSchemeHandler
@@ -127,8 +133,8 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         tap.require(toFail: press)
         overlay.frame = container.bounds
         container.addSubview(overlay)
-        overlay.onDragHandle = { [weak self] isStart, point, ended in
-            self?.dragHandle(isStart: isStart, to: point, ended: ended)
+        overlay.onDragHandle = { [weak self] isStart, finger, phase in
+            self?.dragHandle(isStart: isStart, finger: finger, phase: phase)
         }
         AnnotationStore.shared.saveCover(book.coverURL, bookKey: self.progressKey)
         storeWatch = AnnotationStore.shared.$books.dropFirst().sink { [weak self] books in
@@ -177,6 +183,8 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         webView.scrollView.pinchGestureRecognizer?.isEnabled = false
         webView.allowsLinkPreview = false
         webView.accessibilityElementsHidden = true
+        // 手势都在 container 上；关掉网页自身交互，避免点链接时闪灰块和手势互相等待
+        webView.isUserInteractionEnabled = false
         container.insertSubview(webView, at: 0)   // 垫在当前页下面，照常排版
         let page = ReaderPage(webView: webView)
         pages.append(page)
@@ -271,6 +279,11 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         page.page = p
         page.count = c
         if !keepOffset { page.offset = o }
+        page.bodyFont = CGFloat((info["font"] as? NSNumber)?.doubleValue ?? 13)
+        page.notes = (info["notes"] as? [Any] ?? []).compactMap { item in
+            guard let rect = Self.rect(item), let text = (item as? [String: Any])?["text"] as? String else { return nil }
+            return PageNote(rect: rect, text: text)
+        }
     }
 
     private func publish(_ shown: ReaderPage) {
@@ -324,7 +337,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         return [
             "w": Double(size.width), "h": Double(size.height),
             "top": Double(max(safe.top, 24)), "bottom": Double(max(safe.bottom, 24)),
-            "side": 20.0, "zoom": zoom, "dark": dark,
+            "side": 26.0, "zoom": zoom, "dark": dark,
             "fullscreen": book.spine[page.spine].properties.contains("duokan-page-fullscreen"),
             "fontBase": "\(ReaderSchemeHandler.scheme)://book/\(ReaderSchemeHandler.fontPrefix)",
             "target": page.target.js,
@@ -551,9 +564,28 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         let point = gesture.location(in: container)
         if waiting != nil || turning {
             zoneTap(point.x)     // 忙的时候不查内容，直接按区域处理
+        } else if let note = footnote(at: point) {
+            overlay.showNote(note.text, from: note.rect, fontSize: max(12, (current?.bodyFont ?? 13) * 0.85))
         } else {
             contentTap(at: point)
         }
+    }
+
+    /// 热区至少 44×44，取最近的一个
+    private func footnote(at point: CGPoint) -> PageNote? {
+        func distance(_ n: PageNote) -> CGFloat { hypot(point.x - n.rect.midX, point.y - n.rect.midY) }
+        return current?.notes
+            .filter { abs(point.x - $0.rect.midX) <= max(22, $0.rect.width / 2)
+                && abs(point.y - $0.rect.midY) <= max(22, $0.rect.height / 2) }
+            .min { distance($0) < distance($1) }
+    }
+
+    /// 选字时跨页后同步页码与进度
+    func applySelectionTurn(_ value: Any) {
+        guard let current else { return }
+        store(value, in: current, keepOffset: false)
+        offset = current.offset
+        publish(current)
     }
 
     func zoneTap(_ x: CGFloat) {
@@ -590,6 +622,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     }
 
     private func dismissOverlay() {
+        stopEdgeTurning()
         selecting = false
         pendingSelection = nil
         overlay.dismiss()
