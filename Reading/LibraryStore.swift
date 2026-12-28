@@ -219,6 +219,19 @@ final class LibraryStore: ObservableObject {
         BookGroupStore.save(groups)
     }
 
+    /// 备份恢复：把进度/状态/分组写回已匹配的书
+    func applyBackupMeta(_ meta: JuduBackup.BookMeta, to bookID: UUID) {
+        guard let index = books.firstIndex(where: { $0.id == bookID }) else { return }
+        books[index].spineIndex = min(meta.spineIndex, max(books[index].spine.count - 1, 0))
+        books[index].page = meta.page
+        books[index].pageCount = meta.pageCount
+        books[index].lastReadAt = meta.lastReadAt
+        books[index].manualStatus = meta.manualStatus
+        books[index].finishedAt = meta.finishedAt
+        books[index].groupID = meta.groupID
+        save()
+    }
+
     func book(withID id: UUID) -> Book? {
         books.first { $0.id == id }
     }
