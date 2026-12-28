@@ -10,9 +10,18 @@ struct ShelfView: View {
     @State private var shelfMessage: String?
     @State private var readingBook: Book?
     @State private var statusFilter: ReadingStatus?
+    @State private var groupFilter: UUID?
+    @AppStorage("shelf.displayMode") private var displayMode = "grid"
+    @State private var selecting = false
+    @State private var selected: Set<UUID> = []
+    @State private var showNewGroup = false
+    @State private var newGroupName = ""
+    @State private var groupToRename: BookGroup?
+    @State private var renameText = 
 
     private var visibleBooks: [Book] {
-        let filtered = statusFilter.map { f in store.books.filter { $0.status == f } } ?? store.books
+        var filtered = statusFilter.map { f in store.books.filter { $0.status == f } } ?? store.books
+        if let groupFilter { filtered = filtered.filter { $0.groupID == groupFilter } }
         if statusFilter == .reading {
             return filtered.sorted { ($0.lastReadAt ?? .distantPast) > ($1.lastReadAt ?? .distantPast) }
         }
@@ -54,7 +63,9 @@ struct ShelfView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-            PageHeader(title: "书架") { showImporter = true }
+            PageHeader(title: selecting ? "已选 \(selected.count) 本" : "书架",
+                       onAdd: selecting ? nil : { showImporter = true },
+                       menu: AnyView(shelfMenu))
             if !store.books.isEmpty {
                 Picker("状态筛选", selection: $statusFilter) {
                     Text("全部 \(count(nil))").tag(ReadingStatus?.none)
@@ -65,6 +76,32 @@ struct ShelfView: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
+                if !store.groups.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            chip("全部分组", active: groupFilter == nil) { groupFilter = nil }
+                            ForEach(store.groups) { group in
+                                chip("\(group.name) \(store.books.filter { $0.groupID == group.id }.count)",
+                                     active: groupFilter == group.id) {
+                                    groupFilter = groupFilter == group.id ? nil : group.id
+                                }
+                                .contextMenu {
+                                    Button { groupToRename = group; renameText = group.name } label: {
+                                        Label("改名", systemImage: "pencil")
+                                    }
+                                    Button(role: .destructive) {
+                                        if groupFilter == group.id { groupFilter = nil }
+                                        store.dissolveGroup(id: group.id)
+                                    } label: {
+                                        Label("解散分组", systemImage: "folder.badge.minus")
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .padding(.bottom, 8)
+                }
             }
             Group {
                 if store.books.isEmpty {
@@ -80,62 +117,34 @@ struct ShelfView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
+                        if displayMode == "list" {
+                            LazyVStack(spacing: 0) {
+                                ForEach(visibleBooks) { book in
+                                    Button { tap(book) } label: { listRow(book) }
+                                        .buttonStyle(.plain)
+                                        .contextMenu { bookMenu(book) }
+                                    Divider().padding(.leading, 76)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                        } else {
                         LazyVGrid(columns: columns, spacing: 20) {
                             ForEach(visibleBooks) { book in
-                                Button {
-                                    readingBook = book
-                                } label: {
+                                Button { tap(book) } label: {
                                     BookCell(book: book)
+                                        .overlay(alignment: .topTrailing) { selectionBadge(book) }
                                 }
                                 .buttonStyle(.plain)
-                                .contextMenu {
-                                    Menu {
-                                        ForEach(ReadingStatus.allCases, id: \.self) { status in
-                                            statusItem(status.rawValue, checked: book.status == status) {
-                                                store.setStatus(bookID: book.id, status: status)
-                                            }
-                                        }
-                                        Divider()
-                                        statusItem("自动判定", checked: book.manualStatus == nil) {
-                                            store.setStatus(bookID: book.id, status: nil)
-                                        }
-                                    } label: {
-                                        Label("标记状态（当前：\(book.status.rawValue)）", systemImage: "bookmark")
-                                    }
-                                    Button {
-                                        bookToEdit = book
-                                    } label: {
-                                        Label("编辑书名/作者", systemImage: "pencil")
-                                    }
-                                    Button {
-                                        bookToReplace = book
-                                    } label: {
-                                        Label("查找替换（删广告/改错字）", systemImage: "magnifyingglass")
-                                    }
-                                    Button {
-                                        export(book)
-                                    } label: {
-                                        Label("导出 EPUB", systemImage: "square.and.arrow.up")
-                                    }
-                                    if BookEditor.hasBackups(extracted: store.extractedDirectory(book)) {
-                                        Button {
-                                            let n = BookEditor.restore(extracted: store.extractedDirectory(book))
-                                            shelfMessage = "已还原 \(n) 个文件的原始内容"
-                                        } label: {
-                                            Label("还原编辑", systemImage: "arrow.uturn.backward")
-                                        }
-                                    }
-                                    Button(role: .destructive) {
-                                        bookToDelete = book
-                                    } label: {
-                                        Label("删除", systemImage: "trash")
-                                    }
-                                }
+                                .contextMenu { bookMenu(book) }
                             }
                         }
                         .padding(16)
+                        }
                     }
                 }
+            }
+            .overlay(alignment: .bottom) {
+                if selecting { selectionBar }
             }
             .overlay {
                 if store.isImporting {
@@ -178,6 +187,23 @@ struct ShelfView: View {
                 }
                 .ignoresSafeArea()
             }
+            .alert("创建分组", isPresented: $showNewGroup) {
+                TextField("分组名称", text: $newGroupName)
+                Button("创建") {
+                    store.createGroup(name: newGroupName, bookIDs: selected)
+                    newGroupName = ""; endSelecting()
+                }
+                Button("取消", role: .cancel) { newGroupName = "" }
+            }
+            .alert("分组改名", isPresented: Binding(get: { groupToRename != nil },
+                                                  set: { if !$0 { groupToRename = nil } })) {
+                TextField("分组名称", text: $renameText)
+                Button("保存") {
+                    if let groupToRename { store.renameGroup(id: groupToRename.id, name: renameText) }
+                    groupToRename = nil
+                }
+                Button("取消", role: .cancel) { groupToRename = nil }
+            }
             .alert("导入失败", isPresented: Binding(
                 get: { store.importError != nil },
                 set: { if !$0 { store.importError = nil } }
@@ -200,6 +226,161 @@ struct ShelfView: View {
             }
         }
     }
+
+
+    @ViewBuilder
+    private func bookMenu(_ book: Book) -> some View {
+                                    Menu {
+                                        ForEach(ReadingStatus.allCases, id: \.self) { status in
+                                            statusItem(status.rawValue, checked: book.status == status) {
+                                                store.setStatus(bookID: book.id, status: status)
+                                            }
+                                        }
+                                        Divider()
+                                        statusItem("自动判定", checked: book.manualStatus == nil) {
+                                            store.setStatus(bookID: book.id, status: nil)
+                                        }
+                                    } label: {
+                                        Label("标记状态（当前：\(book.status.rawValue)）", systemImage: "bookmark")
+                                    }
+                                    Button {
+                                        bookToEdit = book
+                                    } label: {
+                                        Label("编辑书名/作者", systemImage: "pencil")
+                                    }
+                                    Button {
+                                        bookToReplace = book
+                                    } label: {
+                                        Label("查找替换（删广告/改错字）", systemImage: "magnifyingglass")
+                                    }
+                                    Button {
+                                        export(book)
+                                    } label: {
+                                        Label("导出 EPUB", systemImage: "square.and.arrow.up")
+                                    }
+                                    if BookEditor.hasBackups(extracted: store.extractedDirectory(book)) {
+                                        Button {
+                                            let n = BookEditor.restore(extracted: store.extractedDirectory(book))
+                                            shelfMessage = "已还原 \(n) 个文件的原始内容"
+                                        } label: {
+                                            Label("还原编辑", systemImage: "arrow.uturn.backward")
+                                        }
+                                    }
+                                    Button(role: .destructive) {
+                                        bookToDelete = book
+                                    } label: {
+                                        Label("删除", systemImage: "trash")
+                                    }
+                                    }
+
+    private func tap(_ book: Book) {
+        if selecting {
+            if selected.contains(book.id) { selected.remove(book.id) } else { selected.insert(book.id) }
+        } else {
+            readingBook = book
+        }
+    }
+
+    @ViewBuilder
+    private func selectionBadge(_ book: Book) -> some View {
+        if selecting {
+            Image(systemName: selected.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 22))
+                .foregroundStyle(selected.contains(book.id) ? Color.accentColor : .secondary)
+                .background(Circle().fill(Color.white.opacity(0.9)))
+                .padding(4)
+        }
+    }
+
+    private func listRow(_ book: Book) -> some View {
+        HStack(spacing: 12) {
+            if selecting { selectionBadge(book) }
+            Group {
+                if let url = store.coverURL(book), let image = CoverCache.image(at: url) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.13, green: 0.28, blue: 0.55))
+                        Text(book.title).font(.caption2).foregroundStyle(.white).lineLimit(3).padding(4)
+                    }
+                }
+            }
+            .frame(width: 48, height: 66)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(book.title).font(.subheadline.weight(.medium)).lineLimit(2)
+                if !book.author.isEmpty {
+                    Text(book.author).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Text("\(book.status.rawValue) · \(book.progressText)")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+    }
+
+    private func chip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(active ? Color.accentColor.opacity(0.15) : Color(.secondarySystemBackground),
+                            in: Capsule())
+                .foregroundStyle(active ? Color.accentColor : .primary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var shelfMenu: some View {
+        Menu {
+            if selecting {
+                Button(role: .cancel) { selecting = false; selected = [] } label: {
+                    Label("取消选择", systemImage: "xmark")
+                }
+            } else {
+                Button { selecting = true } label: { Label("选择", systemImage: "checkmark.circle") }
+                Divider()
+                Button { displayMode = "list" } label: {
+                    if displayMode == "list" { Label("列表", systemImage: "checkmark") }
+                    else { Label("列表", systemImage: "list.bullet") }
+                }
+                Button { displayMode = "grid" } label: {
+                    if displayMode == "grid" { Label("网格", systemImage: "checkmark") }
+                    else { Label("网格", systemImage: "square.grid.2x2") }
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.headline)
+                .frame(width: 36, height: 36)
+        }
+        .glassEffect(.regular.interactive(), in: .circle)
+    }
+
+    private var selectionBar: some View {
+        HStack(spacing: 20) {
+            Button("创建分组") { showNewGroup = true }
+                .disabled(selected.isEmpty)
+            Menu("移入分组") {
+                ForEach(store.groups) { group in
+                    Button(group.name) { store.assign(bookIDs: selected, to: group.id); endSelecting() }
+                }
+                if store.groups.isEmpty { Text("还没有分组") }
+            }
+            .disabled(selected.isEmpty)
+            Button("移出分组") { store.assign(bookIDs: selected, to: nil); endSelecting() }
+                .disabled(selected.isEmpty)
+            Spacer()
+            Button("完成") { endSelecting() }
+        }
+        .padding(.horizontal, 20).padding(.vertical, 12)
+        .glassEffect(.regular, in: .rect(cornerRadius: 20))
+        .padding(.horizontal, 16).padding(.bottom, 8)
+    }
+
+    private func endSelecting() { selecting = false; selected = [] }
 
     @ViewBuilder
     private func statusItem(_ title: String, checked: Bool, action: @escaping () -> Void) -> some View {
