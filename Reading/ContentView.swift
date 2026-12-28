@@ -69,6 +69,15 @@ private struct ShelfView: View {
         status.map { f in store.books.filter { $0.status == f }.count } ?? store.books.count
     }
 
+    private var emptyFilterText: String {
+        switch statusFilter {
+        case .want?: return "没有想读的书\n新导入的书会出现在这里"
+        case .reading?: return "没有在读的书\n打开一本书就会变为在读"
+        case .finished?: return "还没有读完的书\n读到最后一页会自动归到这里"
+        case nil: return "这里还没有书"
+        }
+    }
+
     private let columns = [GridItem(.flexible(), spacing: 16),
                            GridItem(.flexible(), spacing: 16),
                            GridItem(.flexible(), spacing: 16)]
@@ -95,7 +104,9 @@ private struct ShelfView: View {
                     VStack(spacing: 12) {
                         Image(systemName: "books.vertical")
                             .font(.system(size: 40)).foregroundStyle(.secondary)
-                        Text("这里还没有书").foregroundStyle(.secondary)
+                        Text(emptyFilterText)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -111,14 +122,12 @@ private struct ShelfView: View {
                                 .contextMenu {
                                     Menu {
                                         ForEach(ReadingStatus.allCases, id: \.self) { status in
-                                            Button {
+                                            statusItem(status.rawValue, checked: book.status == status) {
                                                 store.setStatus(bookID: book.id, status: status)
-                                            } label: {
-                                                Label(status.rawValue,
-                                                      systemImage: book.status == status ? "checkmark" : "circle")
                                             }
                                         }
-                                        Button("自动判定") {
+                                        Divider()
+                                        statusItem("自动判定", checked: book.manualStatus == nil) {
                                             store.setStatus(bookID: book.id, status: nil)
                                         }
                                     } label: {
@@ -198,6 +207,13 @@ private struct ShelfView: View {
         }
     }
 
+    @ViewBuilder
+    private func statusItem(_ title: String, checked: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if checked { Label(title, systemImage: "checkmark") } else { Text(title) }
+        }
+    }
+
     private var emptyState: some View {
         VStack(spacing: 20) {
             Image(systemName: "books.vertical")
@@ -232,11 +248,16 @@ private struct BookCell: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(alignment: .topLeading) {
                     Text(book.status.rawValue)
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(statusColor.opacity(0.85), in: Capsule())
-                        .foregroundStyle(.white)
-                        .padding(6)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(statusColor)
+                        .padding(.horizontal, 5).padding(.vertical, 2)
+                        .background {
+                            // 浅底小字：白底上叠一层淡色，任何封面上都看得清
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(Color.white.opacity(0.9))
+                                .overlay(RoundedRectangle(cornerRadius: 4).fill(statusColor.opacity(0.12)))
+                        }
+                        .padding(4)
                 }
                 .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
             Text(book.title)
@@ -267,7 +288,7 @@ private struct BookCell: View {
     @ViewBuilder
     private var cover: some View {
         if let url = store.coverURL(book),
-           let image = UIImage(contentsOfFile: url.path) {
+           let image = CoverCache.image(at: url) {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFill()
@@ -282,6 +303,19 @@ private struct BookCell: View {
                     .padding(10)
             }
         }
+    }
+}
+
+/// 每翻一页书架都会刷新，封面缓存起来避免反复读盘
+@MainActor
+private enum CoverCache {
+    static let cache = NSCache<NSURL, UIImage>()
+
+    static func image(at url: URL) -> UIImage? {
+        if let hit = cache.object(forKey: url as NSURL) { return hit }
+        guard let image = UIImage(contentsOfFile: url.path) else { return nil }
+        cache.setObject(image, forKey: url as NSURL)
+        return image
     }
 }
 
@@ -326,13 +360,14 @@ private struct NotesTabView: View {
         NavigationStack {
             NotesListView(bookInfo: { key in
                 guard let book = store.books.first(where: { $0.id.uuidString == key }) else { return nil }
-                let cover = store.coverURL(book).flatMap { UIImage(contentsOfFile: $0.path) }
+                let cover = store.coverURL(book).flatMap { CoverCache.image(at: $0) }
                 let progress: Double? = switch book.status {
                 case .want: nil
                 case .reading: book.progressFraction
                 case .finished: 1
                 }
-                return NotesBookInfo(title: book.title, cover: cover, progress: progress)
+                return NotesBookInfo(title: book.title, cover: cover, progress: progress,
+                                     status: book.status)
             }) { location in
                 if let book = store.books.first(where: { $0.id.uuidString == location.bookKey }) {
                     jumpRequest = JumpRequest(book: book, location: location)
@@ -525,7 +560,7 @@ private struct SettingsView: View {
                     LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
                 Section("关于") {
-                    LabeledContent("版本", value: "0.5.0（想读/在读/已读）")
+                    LabeledContent("版本", value: "0.5.1（阅读状态、高亮修复）")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
