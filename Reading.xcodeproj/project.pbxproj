@@ -57,6 +57,7 @@
 		AA0000000000000000000326 /* NoteEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000226 /* NoteEditorView.swift */; };
 		AA0000000000000000000327 /* ReadingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000227 /* ReadingSession.swift */; };
 		AA0000000000000000000328 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000228 /* Typography.swift */; };
+		AA0000000000000000000329 /* TypographyPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000229 /* TypographyPanel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -112,6 +113,7 @@
 		AA0000000000000000000226 /* NoteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NoteEditorView.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000227 /* ReadingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReadingSession.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000228 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Typography.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000229 /* TypographyPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TypographyPanel.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -187,6 +189,7 @@
 				AA0000000000000000000226 /* NoteEditorView.swift */,
 				AA0000000000000000000227 /* ReadingSession.swift */,
 				AA0000000000000000000228 /* Typography.swift */,
+				AA0000000000000000000229 /* TypographyPanel.swift */,
 			);
 			path = Reading;
 			sourceTree = "<group>";
@@ -318,6 +321,7 @@
 				AA0000000000000000000326 /* NoteEditorView.swift in Sources */,
 				AA0000000000000000000327 /* ReadingSession.swift in Sources */,
 				AA0000000000000000000328 /* Typography.swift in Sources */,
+				AA0000000000000000000329 /* TypographyPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
