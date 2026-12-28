@@ -27,6 +27,8 @@ struct Book: Codable, Identifiable, Hashable {
     var manualStatus: ReadingStatus?
     /// 第一次读到末页的时间；之后往回翻仍算已读
     var finishedAt: Date?
+    /// 所属分组；nil 未分组，一本书只在一个分组
+    var groupID: UUID?
 
     /// 停在最后一章的最后一页。要求打开过：新书的默认值在单章书上也像是“末页”
     var isAtEnd: Bool {
