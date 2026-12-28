@@ -148,6 +148,7 @@ h1,h2,h3,h4{break-after:avoid;}
 .reader-gallery-dots{position:absolute;left:0;right:0;bottom:${px(7)};text-align:center;line-height:1;}
 .reader-gallery-dots span{display:inline-block;width:${px(6)};height:${px(6)};border-radius:50%;
  margin:0 ${px(3)};background:${o.dark ? '#555' : '#ccc'};}
+.reader-gallery-dots.many span{width:${px(4)};height:${px(4)};margin:0 ${px(2)};}
 .reader-gallery-dots span.on{background:${o.dark ? '#ddd' : '#666'};}`;
   (document.querySelector('head') || document.documentElement).appendChild(style);
 }
@@ -231,11 +232,13 @@ function measure() {
   const end = document.getElementById('reader-end');
   if (end) end.remove();
   const k = factor();
-  const range = document.createRange();
-  range.selectNodeContents(document.body);
   let last = 0;
-  for (const r of range.getClientRects()) {
-    if (r.width > 0.5 && r.height > 0.5) last = Math.max(last, pageOfRect(r, k));
+  // 逐元素量，跳过画廊内部（轨道横排溢出的 cell 会把页数撑大、翻出白页），画廊本体照常计
+  for (const el of [document.body, ...content()]) {
+    if (el.closest('.reader-gallery') && !el.classList.contains('reader-gallery')) continue;
+    for (const r of el.getClientRects()) {
+      if (r.width > 0.5 && r.height > 0.5) last = Math.max(last, pageOfRect(r, k));
+    }
   }
   count = last + 1;
   const marker = make('div', 'reader-end');   // 撑出最后一页的完整宽度
@@ -351,7 +354,7 @@ function buildGalleries() {
     track.style.transform = `translateX(${-index * 100}%)`;
     cells.forEach(c => { c.classList.add('reader-gallery-cell'); track.appendChild(c); });
     g.appendChild(track);
-    const dots = make('div'); dots.className = 'reader-gallery-dots';
+    const dots = make('div'); dots.className = 'reader-gallery-dots' + (cells.length > 15 ? ' many' : '');
     cells.forEach((_, i) => { const d = make('span'); if (i === index) d.className = 'on'; dots.appendChild(d); });
     g.appendChild(dots);
   });
