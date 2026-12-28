@@ -152,6 +152,17 @@ final class AnnotationStore: ObservableObject {
         if book.items.isEmpty { removeBook(bookKey) } else { save(book) }
     }
 
+    /// 备份恢复：按笔记 ID 去重合并，返回新增条数
+    func merge(_ incoming: BookAnnotations) -> Int {
+        var book = books[incoming.bookKey]
+            ?? BookAnnotations(bookKey: incoming.bookKey, title: incoming.title, author: incoming.author, items: [])
+        let existing = Set(book.items.map(\.id))
+        let added = incoming.items.filter { !existing.contains($0.id) }
+        book.items.append(contentsOf: added)
+        if !added.isEmpty || books[incoming.bookKey] == nil { save(book) }
+        return added.count
+    }
+
     /// 书架删书时调用
     func removeBook(_ bookKey: String) {
         books[bookKey] = nil
