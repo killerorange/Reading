@@ -439,7 +439,27 @@ window.__reader = {
     return result;
   },
   goto,
-  galleryStep(dir, x, y) { return { moved: galleryStep(dir, x, y) }; }
+  galleryStep(dir, x, y) { return { moved: galleryStep(dir, x, y) }; },
+  // 点中图片（画廊当前图或正文图）返回原图地址与图题，供原生全屏查看
+  imageAt(x, y) {
+    let best = null;
+    for (const img of document.images) {
+      const r = img.getBoundingClientRect();
+      if (r.width < 40 || r.height < 40) continue;
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      if (!best || r.width * r.height < best.area) best = { img, area: r.width * r.height };
+    }
+    if (!best) return {};
+    const cell = best.img.closest('.duokan-image-gallery-cell');
+    const gallery = best.img.closest('.reader-gallery');
+    const title = cell ? (cell.querySelector('.duokan-image-maintitle')?.textContent.trim() || '') : (best.img.alt || '');
+    let caption = title;
+    if (gallery) {
+      const total = gallery.querySelectorAll('.reader-gallery-cell').length;
+      caption = `(${(parseInt(gallery.dataset.index) || 0) + 1} / ${total})` + (title ? ' ' + title : '');
+    }
+    return { src: best.img.src, caption };
+  }
 };
 // 供选字与高亮脚本使用
 window.__core = { W: () => W, page: () => page, count: () => count, factor, offsetOfPage, goto };
