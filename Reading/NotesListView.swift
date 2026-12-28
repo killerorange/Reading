@@ -1,9 +1,18 @@
 import SwiftUI
 
+/// 集成方提供的书籍信息。进度 0...1。
+struct NotesBookInfo {
+    var title: String
+    var cover: UIImage? = nil
+    var progress: Double? = nil
+    /// 不传则用本阅读器统计的累计时长
+    var readingSeconds: Int? = nil
+}
+
 /// 笔记列表组件，嵌入「笔记」标签页。自身不带 NavigationStack。
 struct NotesListView: View {
-    /// 可选：返回集成方的书名、封面（用户改过书籍信息时用）
-    var bookInfo: (String) -> (title: String, cover: UIImage?)? = { _ in nil }
+    /// 可选：返回集成方的书名、封面、进度
+    var bookInfo: (String) -> NotesBookInfo? = { _ in nil }
     /// 点某条笔记：用 bookKey 找到文件，打开 ReaderView(url:progressKey:jump:)
     let onOpen: (NoteLocation) -> Void
 
@@ -23,6 +32,7 @@ struct NotesListView: View {
     }
 
     @ObservedObject private var store = AnnotationStore.shared
+    @ObservedObject private var stats = ReadingStats.shared
     @State private var filter = Filter.all
     @State private var byBookOrder = false
     @State private var query = ""
@@ -30,7 +40,7 @@ struct NotesListView: View {
     @State private var editing: Row?
     @State private var exportFile: ExportFile?
 
-    init(bookInfo: @escaping (String) -> (title: String, cover: UIImage?)? = { _ in nil },
+    init(bookInfo: @escaping (String) -> NotesBookInfo? = { _ in nil },
          onOpen: @escaping (NoteLocation) -> Void) {
         self.bookInfo = bookInfo
         self.onOpen = onOpen
@@ -87,6 +97,9 @@ struct NotesListView: View {
             if showingBooks { bookList } else { noteList }
         }
         .padding(.horizontal)
+        .background {
+            if showingBooks { Color(uiColor: .systemGroupedBackground).ignoresSafeArea() }
+        }
         .sheet(item: $editing) { row in
             NoteEditorView(quote: row.item.displayQuote, initial: row.item.thought) { text in
                 store.update(row.item.id, bookKey: row.bookKey, thought: text)
@@ -146,26 +159,92 @@ struct NotesListView: View {
                 $0.displayQuote.localizedCaseInsensitiveContains(needle) || $0.thought.localizedCaseInsensitiveContains(needle)
             }
         }
-        return List(keys, id: \.self) { key in
-            Button { selectedBook = key } label: {
-                HStack(spacing: 12) {
-                    Group {
-                        if let cover = bookInfo(key)?.cover ?? store.cover(for: key) {
-                            Image(uiImage: cover).resizable().scaledToFill()
-                        } else {
-                            Image(systemName: "book.closed").foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(width: 45, height: 60)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                    Text(title(key)).foregroundStyle(.primary)
-                    Spacer()
-                    Text("\(store.items(for: key).count) 条").foregroundStyle(.secondary)
+        let total = store.books.values.reduce(0) { $0 + $1.items.count }
+        return ScrollView {
+            LazyVStack(spacing: 12) {
+                if !keys.isEmpty {
+                    Text("共 \(total) 个笔记 · 留在了 \(store.books.count) 本书上")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 4)
+                }
+                ForEach(keys, id: \.self) { key in
+                    Button { selectedBook = key } label: { bookCard(key) }
+                        .buttonStyle(.plain)
                 }
             }
+            .padding(.vertical, 8)
         }
-        .listStyle(.plain)
         .overlay { if keys.isEmpty { empty } }
+    }
+
+    private func bookCard(_ key: String) -> some View {
+        let info = bookInfo(key)
+        return HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("\(store.items(for: key).count)").font(.system(size: 34, weight: .semibold))
+                    Text("个笔记").font(.subheadline)
+                }
+                Text("《\(title(key))》").font(.headline).lineLimit(2)
+                Text(subtitle(key, info)).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Group {
+                if let cover = info?.cover ?? store.cover(for: key) {
+                    Image(uiImage: cover).resizable().scaledToFill()
+                } else {
+                    ZStack {
+                        Color(uiColor: .tertiarySystemFill)
+                        Image(systemName: "book.closed").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .frame(width: 72, height: 98)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .padding(18)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+        .contentShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private func subtitle(_ key: String, _ info: NotesBookInfo?) -> String {
+        var parts: [String] = []
+        if let progress = info?.progress {
+            if progress >= 0.999 {
+                parts.append("读完")
+            } else {
+                parts.append("在读")
+                parts.append("进度 \(Int(max(0, progress) * 100))%")
+            }
+        }
+        let seconds = info?.readingSeconds ?? stats.seconds(for: key)
+        let minutes = seconds / 60
+        parts.append(minutes < 60 ? "阅读 \(minutes) 分钟" : "阅读 \(minutes / 60) 小时 \(minutes % 60) 分钟")
+        return parts.joined(separator: " · ")
+    }
+
+    /// 匹配到的关键词标红
+    private func marked(_ text: String) -> AttributedString {
+        var result = AttributedString(text)
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        guard !needle.isEmpty else { return result }
+        var from = result.startIndex
+        while from < result.endIndex,
+              let range = result[from...].range(of: needle, options: [.caseInsensitive]) {
+            result[range].foregroundColor = Color.red
+            from = range.upperBound
+        }
+        return result
+    }
+
+    /// 引文只显示几行，匹配处靠后时从它前面一点开始
+    private func excerpt(_ text: String) -> String {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        guard !needle.isEmpty, let range = text.range(of: needle, options: [.caseInsensitive]),
+              text.distance(from: text.startIndex, to: range.lowerBound) > 50 else { return text }
+        return "…" + String(text[text.index(range.lowerBound, offsetBy: -20)...])
     }
 
     private var noteList: some View {
@@ -204,13 +283,13 @@ struct NotesListView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 8) {
                 RoundedRectangle(cornerRadius: 2).fill(Color(uiColor: item.style.uiColor)).frame(width: 4)
-                Text(item.displayQuote)
+                Text(marked(excerpt(item.displayQuote)))
                     .underline(item.style == .underline, color: Color(uiColor: item.style.uiColor))
                     .lineLimit(4)
             }
             .fixedSize(horizontal: false, vertical: true)
             if !item.thought.isEmpty {
-                Label(item.thought, systemImage: "bubble.left").font(.subheadline)
+                Label { Text(marked(excerpt(item.thought))) } icon: { Image(systemName: "bubble.left") }.font(.subheadline)
             }
             Text("\(item.style.name) · 《\(title(row.bookKey))》\(item.chapterTitle) · \(item.createdAt.formatted(date: .numeric, time: .shortened))")
                 .font(.caption)
