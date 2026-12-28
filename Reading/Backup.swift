@@ -102,10 +102,17 @@ enum BackupService {
 
         // 统计：逐日逐书取较大值，避免重复恢复翻倍
         var stats = backup.stats
-        stats.days = Dictionary(uniqueKeysWithValues: stats.days.map { day, perBook in
-            (day, Dictionary(uniqueKeysWithValues: perBook.map { (keyMap[$0.key] ?? $0.key, $0.value) }))
-        })
-        stats.titles = Dictionary(uniqueKeysWithValues: stats.titles.map { (keyMap[$0.key] ?? $0.key, $0.value) })
+        var remappedDays: [String: [String: Double]] = [:]
+        for (day, perBook) in stats.days {
+            for (key, seconds) in perBook {
+                let newKey = keyMap[key] ?? key
+                remappedDays[day, default: [:]][newKey] = max(remappedDays[day]?[newKey] ?? 0, seconds)
+            }
+        }
+        stats.days = remappedDays
+        var remappedTitles: [String: String] = [:]
+        for (key, title) in stats.titles { remappedTitles[keyMap[key] ?? key] = title }
+        stats.titles = remappedTitles
         ReadingStats.shared.merge(stats)
 
         // 排版：映射键后覆盖
