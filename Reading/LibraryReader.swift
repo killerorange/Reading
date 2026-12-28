@@ -10,7 +10,7 @@ struct LibraryReader: View {
     var body: some View {
         ReaderView(url: store.extractedDirectory(book),
                    progressKey: book.id.uuidString,
-                   jump: jump) { spine, _, page, count in
+                   jump: jump, displayTitle: book.title) { spine, _, page, count in
             store.updateProgress(bookID: book.id, spineIndex: spine, page: page, pageCount: count)
         }
     }
