@@ -1,0 +1,237 @@
+import SwiftUI
+
+struct ShelfView: View {
+    @EnvironmentObject private var store: LibraryStore
+    @State private var showImporter = false
+    @State private var bookToDelete: Book?
+    @State private var bookToEdit: Book?
+    @State private var bookToReplace: Book?
+    @State private var exportItem: ExportItem?
+    @State private var shelfMessage: String?
+    @State private var readingBook: Book?
+    @State private var statusFilter: ReadingStatus?
+
+    private var visibleBooks: [Book] {
+        let filtered = statusFilter.map { f in store.books.filter { $0.status == f } } ?? store.books
+        if statusFilter == .reading {
+            return filtered.sorted { ($0.lastReadAt ?? .distantPast) > ($1.lastReadAt ?? .distantPast) }
+        }
+        return filtered
+    }
+
+    private func export(_ book: Book) {
+        let extracted = store.extractedDirectory(book)
+        let title = book.title
+        Task {
+            do {
+                let url = try await Task.detached(priority: .userInitiated) {
+                    try BookEditor.exportEPUB(extracted: extracted, title: title)
+                }.value
+                exportItem = ExportItem(url: url)
+            } catch {
+                shelfMessage = "导出失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func count(_ status: ReadingStatus?) -> Int {
+        status.map { f in store.books.filter { $0.status == f }.count } ?? store.books.count
+    }
+
+    private var emptyFilterText: String {
+        switch statusFilter {
+        case .want?: return "没有想读的书\n新导入的书会出现在这里"
+        case .reading?: return "没有在读的书\n打开一本书就会变为在读"
+        case .finished?: return "还没有读完的书\n读到最后一页会自动归到这里"
+        case nil: return "这里还没有书"
+        }
+    }
+
+    private let columns = [GridItem(.flexible(), spacing: 16),
+                           GridItem(.flexible(), spacing: 16),
+                           GridItem(.flexible(), spacing: 16)]
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+            PageHeader(title: "书架") { showImporter = true }
+            if !store.books.isEmpty {
+                Picker("状态筛选", selection: $statusFilter) {
+                    Text("全部 \(count(nil))").tag(ReadingStatus?.none)
+                    ForEach(ReadingStatus.allCases, id: \.self) { status in
+                        Text("\(status.rawValue) \(count(status))").tag(ReadingStatus?.some(status))
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+            }
+            Group {
+                if store.books.isEmpty {
+                    emptyState
+                } else if visibleBooks.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "books.vertical")
+                            .font(.system(size: 40)).foregroundStyle(.secondary)
+                        Text(emptyFilterText)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        LazyVGrid(columns: columns, spacing: 20) {
+                            ForEach(visibleBooks) { book in
+                                Button {
+                                    readingBook = book
+                                } label: {
+                                    BookCell(book: book)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Menu {
+                                        ForEach(ReadingStatus.allCases, id: \.self) { status in
+                                            statusItem(status.rawValue, checked: book.status == status) {
+                                                store.setStatus(bookID: book.id, status: status)
+                                            }
+                                        }
+                                        Divider()
+                                        statusItem("自动判定", checked: book.manualStatus == nil) {
+                                            store.setStatus(bookID: book.id, status: nil)
+                                        }
+                                    } label: {
+                                        Label("标记状态（当前：\(book.status.rawValue)）", systemImage: "bookmark")
+                                    }
+                                    Button {
+                                        bookToEdit = book
+                                    } label: {
+                                        Label("编辑书名/作者", systemImage: "pencil")
+                                    }
+                                    Button {
+                                        bookToReplace = book
+                                    } label: {
+                                        Label("查找替换（删广告/改错字）", systemImage: "magnifyingglass")
+                                    }
+                                    Button {
+                                        export(book)
+                                    } label: {
+                                        Label("导出 EPUB", systemImage: "square.and.arrow.up")
+                                    }
+                                    if BookEditor.hasBackups(extracted: store.extractedDirectory(book)) {
+                                        Button {
+                                            let n = BookEditor.restore(extracted: store.extractedDirectory(book))
+                                            shelfMessage = "已还原 \(n) 个文件的原始内容"
+                                        } label: {
+                                            Label("还原编辑", systemImage: "arrow.uturn.backward")
+                                        }
+                                    }
+                                    Button(role: .destructive) {
+                                        bookToDelete = book
+                                    } label: {
+                                        Label("删除", systemImage: "trash")
+                                    }
+                                }
+                            }
+                        }
+                        .padding(16)
+                    }
+                }
+            }
+            .overlay {
+                if store.isImporting {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text("正在导入…")
+                            .font(.subheadline)
+                    }
+                    .padding(24)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                }
+            }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(item: $bookToEdit) { book in
+                EditBookView(book: book)
+            }
+            .sheet(item: $bookToReplace) { book in
+                FindReplaceView(book: book, extracted: store.extractedDirectory(book))
+            }
+            .sheet(item: $exportItem) { item in
+                ShareSheet(items: [item.url])
+            }
+            .alert("书架", isPresented: Binding(get: { shelfMessage != nil },
+                                               set: { if !$0 { shelfMessage = nil } })) {
+                Button("好", role: .cancel) {}
+            } message: { Text(shelfMessage ?? "") }
+            .fullScreenCover(item: $readingBook, onDismiss: { store.flushProgress() }) { book in
+                LibraryReader(store: store, book: book)
+            }
+            .sheet(isPresented: $showImporter) {
+                DocumentPicker { urls in
+                    for url in urls {
+                        store.importEPUB(from: url)
+                    }
+                    showImporter = false
+                } onCancel: {
+                    showImporter = false
+                }
+                .ignoresSafeArea()
+            }
+            .alert("导入失败", isPresented: Binding(
+                get: { store.importError != nil },
+                set: { if !$0 { store.importError = nil } }
+            )) {
+                Button("好", role: .cancel) {}
+            } message: {
+                Text(store.importError ?? "")
+            }
+            .alert("删除这本书？", isPresented: Binding(
+                get: { bookToDelete != nil },
+                set: { if !$0 { bookToDelete = nil } }
+            )) {
+                Button("删除", role: .destructive) {
+                    if let bookToDelete { store.delete(bookToDelete) }
+                    bookToDelete = nil
+                }
+                Button("取消", role: .cancel) { bookToDelete = nil }
+            } message: {
+                Text(bookToDelete.map { "《\($0.title)》将从书架移除" } ?? "")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func statusItem(_ title: String, checked: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if checked { Label(title, systemImage: "checkmark") } else { Text(title) }
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "books.vertical")
+                .font(.system(size: 56))
+                .foregroundStyle(.secondary)
+            Text("书架还是空的")
+                .font(.title3.weight(.semibold))
+            Text("导入精排 EPUB 开始阅读")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button("导入书籍") {
+                showImporter = true
+            }
+            .font(.headline)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 14)
+            .glassEffect(.regular.interactive(), in: .capsule)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(32)
+    }
+}
+
+private struct ExportItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
