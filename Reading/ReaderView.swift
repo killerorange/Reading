@@ -133,17 +133,21 @@ private struct ReaderContent: View {
             MorePanel(openSearch: { showMore = false; showSearch = true },
                       openTypography: { showMore = false; showTypography = true })
                 .presentationDetents([.height(220)])
+                .preferredColorScheme(dark ? .dark : .light)
         }
         .sheet(isPresented: $showTypography) {
             TypographyPanel(engine: engine)
                 .presentationDetents([.height(460)])
+                .preferredColorScheme(dark ? .dark : .light)
         }
         .sheet(isPresented: $showSearch) {
             BookSearchView(engine: engine)
+                .preferredColorScheme(dark ? .dark : .light)
         }
         .sheet(isPresented: $showTheme) {
             ThemePanel(zoom: $zoom)
                 .presentationDetents([.height(210)])
+                .preferredColorScheme(dark ? .dark : .light)
         }
         .fullScreenCover(item: $engine.imagePreview) { preview in
             ImagePreviewView(preview: preview)
