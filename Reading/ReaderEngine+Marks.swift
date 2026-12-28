@@ -1,4 +1,5 @@
 import UIKit
+import WebKit
 
 /// 新建或编辑想法
 struct NoteDraft: Identifiable {
@@ -27,23 +28,18 @@ extension ReaderEngine {
         }
     }
 
-    // MARK: - 点按
+    // MARK: - 页面绘制
 
-    func contentTap(at point: CGPoint) {
-        script("return window.__marks.tap(x, y);", ["x": Double(point.x), "y": Double(point.y)]) { [weak self] info in
-            guard let self else { return }
-            switch info?["kind"] as? String {
-            case "mark":
-                if let id = (info?["id"] as? String).flatMap(UUID.init(uuidString:)),
-                   let rect = Self.rect(info?["rect"]) {
-                    self.showMarkMenu(id, at: rect)
-                }
-            case "link":
-                if let href = info?["href"] as? String { self.follow(href) }
-            default:
-                self.zoneTap(point)
-            }
-        }
+    func pushMarks(to page: ReaderPage, books: [String: BookAnnotations]? = nil) {
+        guard page.ready, book.spine.indices.contains(page.spine) else { return }
+        page.webView.callAsyncJavaScript("window.__marks.draw(marks, dark);",
+                                         arguments: ["marks": marksJS(for: book.spine[page.spine].path, books: books),
+                                                     "dark": dark],
+                                         in: nil, in: world) { _ in }
+    }
+
+    func pushMarks(_ books: [String: BookAnnotations]) {
+        pages.forEach { pushMarks(to: $0, books: books) }
     }
 
     // MARK: - 长按选字
@@ -230,7 +226,7 @@ extension ReaderEngine {
         }
     }
 
-    private func showMarkMenu(_ id: UUID, at rect: CGRect) {
+    func showMarkMenu(_ id: UUID, at rect: CGRect) {
         let store = AnnotationStore.shared
         guard let item = store.items(for: progressKey).first(where: { $0.id == id }) else { return }
         var buttons = MarkStyle.allCases.map { style in
