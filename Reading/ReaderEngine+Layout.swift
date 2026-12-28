@@ -9,8 +9,12 @@ extension ReaderEngine {
         let safe = container.window?.safeAreaInsets ?? .zero
         return [
             "w": Double(size.width), "h": Double(size.height),
-            "top": Double(max(safe.top, 24)), "bottom": Double(max(safe.bottom, 24)),
-            "side": 26.0, "zoom": zoom, "dark": dark,
+            "top": typography.topMargin ?? Double(max(safe.top, 24)),
+            "bottom": typography.bottomMargin ?? Double(max(safe.bottom, 24)),
+            "side": typography.sideMargin ?? 26.0, "zoom": zoom, "dark": dark,
+            "fontSize": typography.fontSize ?? 13.0,
+            "lineHeight": typography.lineHeight ?? 1.7,
+            "paraSpacing": typography.paraSpacing ?? 0.4,
             "fullscreen": book.spine[page.spine].properties.contains("duokan-page-fullscreen"),
             "fontBase": "\(ReaderSchemeHandler.scheme)://book/\(ReaderSchemeHandler.fontPrefix)",
             "target": page.target.js,
@@ -123,6 +127,13 @@ extension ReaderEngine {
     func setZoom(_ value: Double) {
         guard value != zoom else { return }
         zoom = value
+        if started { invalidate() }
+    }
+
+    func setTypography(_ value: TypographySettings) {
+        guard value != typography else { return }
+        typography = value
+        TypographyStore.save(value, bookKey: progressKey)
         if started { invalidate() }
     }
 
