@@ -238,10 +238,10 @@ private struct ShelfView: View {
             } message: {
                 Text(store.importError ?? "")
             }
-            .confirmationDialog("删除这本书？", isPresented: Binding(
+            .alert("删除这本书？", isPresented: Binding(
                 get: { bookToDelete != nil },
                 set: { if !$0 { bookToDelete = nil } }
-            ), titleVisibility: .visible) {
+            ) {
                 Button("删除", role: .destructive) {
                     if let bookToDelete { store.delete(bookToDelete) }
                     bookToDelete = nil
