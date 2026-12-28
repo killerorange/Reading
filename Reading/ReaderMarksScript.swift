@@ -7,9 +7,9 @@ enum ReaderMarksScript {
 'use strict';
 const XHTML = 'http://www.w3.org/1999/xhtml';
 const core = () => window.__core;
-let text = null, chars = null, sel = null, drawn = [];
+let text = null, chars = null, sel = null, drawn = [], notes = null, fontPx = 0;
 
-function reset() { text = null; chars = null; sel = null; drawn = []; }
+function reset() { text = null; chars = null; sel = null; drawn = []; notes = null; fontPx = 0; }
 
 function allText() {
   if (text) return text;
@@ -108,31 +108,42 @@ function union(rects) {
 }
 
 /* ---------- 绘制 ---------- */
+// 自定义标签 + all:initial，书里的 div/span 样式套不到标记上
+function box(css) {
+  const d = document.createElementNS(XHTML, 'reader-mark');
+  d.style.cssText = 'all:initial;position:absolute;display:block;pointer-events:none;' + css;
+  return d;
+}
+
+// 从 [s,e) 中去掉已经画过的部分
+function uncovered(s, e, covered) {
+  let parts = [[s, e]];
+  for (const [a, b] of covered) {
+    parts = parts.flatMap(([x, y]) => (b <= x || a >= y) ? [[x, y]] : [[x, a], [b, y]].filter(p => p[1] > p[0]));
+  }
+  return parts;
+}
+
 function draw(list, dark) {
   const old = document.getElementById('reader-marks');
   if (old) old.remove();
   drawn = [];
   if (!list || !list.length) return;
-  const layer = document.createElementNS(XHTML, 'div');
+  const layer = box('left:0;top:0;width:0;height:0;');
   layer.id = 'reader-marks';
-  layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;margin:0;padding:0;';
-  for (const m of list) {
-    const at = resolve(m.anchor);
+  const covered = [];
+  // 新的在上：同一处文字只画最后一次选的样式
+  for (let n = list.length - 1; n >= 0; n--) {
+    const m = list[n], at = resolve(m.anchor);
     if (!at) continue;
-    const rects = rectsFor(at.s, at.e);
-    drawn.push({ id: m.id, rects });
+    const rects = uncovered(at.s, at.e, covered).flatMap(([a, b]) => rectsFor(a, b));
+    covered.push([at.s, at.e]);
+    drawn.push({ id: m.id, s: at.s, e: at.e, rects });
     for (const r of rects) {
-      const d = document.createElementNS(XHTML, 'div');
-      d.style.cssText = `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;pointer-events:none;margin:0;padding:0;`;
-      if (m.underline) {
-        d.style.boxSizing = 'border-box';
-        d.style.borderBottom = `2px solid rgb(${m.rgb})`;
-      } else {
-        d.style.background = `rgba(${m.rgb},${dark ? 0.32 : 0.38})`;
-        d.style.borderRadius = '2px';
-        if (!dark) d.style.mixBlendMode = 'multiply';
-      }
-      layer.appendChild(d);
+      const look = m.underline
+        ? `box-sizing:border-box;border-bottom:2px solid rgb(${m.rgb});`
+        : `background:rgba(${m.rgb},${dark ? 0.32 : 0.38});border-radius:2px;` + (dark ? '' : 'mix-blend-mode:multiply;');
+      layer.appendChild(box(`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;` + look));
     }
   }
   document.documentElement.appendChild(layer);
@@ -183,10 +194,15 @@ function charAt(x, y, strict) {
   return best;
 }
 
+// 选区用本章字符偏移表示，可以跨页。first/last 是首尾两个字，base 是拖动时固定不动的一端
 function info() {
   if (!sel) return null;
-  const list = pageChars(), s = list[sel.a].s, e = list[sel.b].e;
-  return { rects: rectsFor(s, e).map(client), text: allText().full.slice(s, e) };
+  const W = core().W();
+  const onPage = r => r && r.x + r.w / 2 >= window.scrollX && r.x + r.w / 2 < window.scrollX + W;
+  return { rects: rectsFor(sel.s, sel.e).filter(onPage).map(client),
+           text: allText().full.slice(sel.s, sel.e),
+           hasStart: !!onPage(rectsFor(sel.first[0], sel.first[1])[0]),
+           hasEnd: !!onPage(rectsFor(sel.last[0], sel.last[1])[0]) };
 }
 
 function start(x, y) {
@@ -205,59 +221,97 @@ function start(x, y) {
       }
     }
   }
-  sel = { a, b, base: [a, b] };
+  const first = [list[a].s, list[a].e], last = [list[b].s, list[b].e];
+  sel = { s: first[0], e: last[1], first, last, base: { first, last } };
   return info();
-}
-function extend(x, y) {
-  const i = sel ? charAt(x, y, false) : -1;
-  if (i >= 0) { sel.a = Math.min(sel.base[0], i); sel.b = Math.max(sel.base[1], i); }
-  return info();
-}
-function handle(isStart, x, y) {
-  const i = sel ? charAt(x, y, false) : -1;
-  if (i >= 0) { if (isStart) sel.a = Math.min(i, sel.b); else sel.b = Math.max(i, sel.a); }
-  return info();
-}
-function anchor() {
-  if (!sel) return null;
-  const list = pageChars();
-  return anchorFor(list[sel.a].s, list[sel.b].e);
 }
 
-/* ---------- 点按命中 ---------- */
-function footnoteAt(x, y) {
+function extend(x, y) {
+  const i = sel ? charAt(x, y, false) : -1;
+  if (i >= 0) {
+    const c = pageChars()[i], focus = [c.s, c.e];
+    sel.first = c.s < sel.base.first[0] ? focus : sel.base.first;
+    sel.last = c.e > sel.base.last[1] ? focus : sel.base.last;
+    sel.s = sel.first[0];
+    sel.e = sel.last[1];
+  }
+  return info();
+}
+
+// 抓住某个手柄：另一端固定
+function grab(isStart) {
+  if (sel) {
+    const fixed = isStart ? sel.last : sel.first;
+    sel.base = { first: fixed, last: fixed };
+  }
+  return info();
+}
+
+// 拖到屏幕边缘：翻页并继续扩选
+function turn(delta, x, y) {
+  const c = core(), p = c.page() + delta;
+  if (!sel || p < 0 || p >= c.count()) return null;
+  const moved = c.goto(p);
+  chars = null;
+  return { page: moved, selection: extend(x, y) };
+}
+
+// 与已有标记重叠时合并成一条，保证同一段文字只有一种样式
+function anchor() {
+  if (!sel) return null;
+  let s = sel.s, e = sel.e;
+  const merged = new Set();
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const m of drawn) {
+      if (!merged.has(m.id) && m.s < e && m.e > s) {
+        merged.add(m.id); s = Math.min(s, m.s); e = Math.max(e, m.e); grew = true;
+      }
+    }
+  }
+  return { ...anchorFor(s, e), merged: Array.from(merged) };
+}
+
+/* ---------- 脚注：排版后只算一次 ---------- */
+const isNoteLink = a => a.classList.contains('duokan-footnote') || a.getAttribute('epub:type') === 'noteref';
+
+function footnotes() {
+  if (notes) return notes;
   const k = core().factor();
-  let best = null;
+  notes = [];
   for (const a of document.body.querySelectorAll('a')) {
-    if (!(a.classList.contains('duokan-footnote') || a.getAttribute('epub:type') === 'noteref')) continue;
+    if (!isNoteLink(a)) continue;
+    const href = a.getAttribute('href') || '';
+    const hash = href.indexOf('#');
+    const target = hash >= 0 ? document.getElementById(decodeURIComponent(href.slice(hash + 1))) : null;
+    if (!target) continue;   // 注释在别的文件里，按普通链接处理
     const boxes = [a, ...a.querySelectorAll('img, svg, sup')].flatMap(el => Array.from(el.getClientRects()))
       .filter(r => r.width > 0 && r.height > 0)
-      .map(r => ({ x: r.left * k, y: r.top * k, w: r.width * k, h: r.height * k }));
-    if (!boxes.length) continue;
-    const u = union(boxes), cx = u.x + u.w / 2, cy = u.y + u.h / 2;
-    // 热区至少 44×44，图标外观不变
-    if (Math.abs(x - cx) > Math.max(22, u.w / 2) || Math.abs(y - cy) > Math.max(22, u.h / 2)) continue;
-    const d = Math.hypot(x - cx, y - cy);
-    if (!best || d < best.d) best = { d, a, rect: u };
+      .map(r => ({ x: r.left * k + window.scrollX, y: r.top * k + window.scrollY, w: r.width * k, h: r.height * k }));
+    if (boxes.length) notes.push({ ...union(boxes), text: target.textContent.replace(/\s*\n\s*/g, '\n').trim() });
   }
-  return best;
+  return notes;
+}
+
+// 随翻页结果返回给原生层，点按时不必再进 JS
+function pageInfo(zoom) {
+  if (!fontPx) {
+    const p = Array.from(document.body.querySelectorAll('p'))
+      .find(el => el.textContent.trim().length > 10 && !el.closest('.duokan-footnote-content'));
+    fontPx = parseFloat(getComputedStyle(p || document.body).fontSize) * zoom;
+  }
+  const W = core().W();
+  return { font: fontPx,
+           notes: footnotes().filter(n => n.x >= window.scrollX - 1 && n.x < window.scrollX + W)
+             .map(n => ({ ...client(n), text: n.text })) };
 }
 
 function tap(x, y) {
-  const note = footnoteAt(x, y);
-  if (note) {
-    const href = note.a.getAttribute('href') || '';
-    const hash = href.indexOf('#');
-    const target = hash >= 0 ? document.getElementById(decodeURIComponent(href.slice(hash + 1))) : null;
-    if (target) return { kind: 'note', text: target.textContent.trim(), rect: note.rect };
-    return { kind: 'link', href: note.a.href };
-  }
   const el = document.elementFromPoint(x, y);
   const a = el && el.closest('a');
   if (a && a.getAttribute('href')) return { kind: 'link', href: a.href };
   const X = x + window.scrollX, Y = y + window.scrollY;
-  for (let i = drawn.length - 1; i >= 0; i--) {
-    const m = drawn[i];
+  for (const m of drawn) {
     if (m.rects.some(r => X >= r.x - 2 && X <= r.x + r.w + 2 && Y >= r.y - 4 && Y <= r.y + r.h + 4)) {
       return { kind: 'mark', id: m.id, rect: client(union(m.rects)) };
     }
@@ -265,7 +319,7 @@ function tap(x, y) {
   return { kind: 'none' };
 }
 
-window.__marks = { reset, draw, pageOf, start, extend, handle, anchor, clear: () => { sel = null; }, tap };
+window.__marks = { reset, draw, pageOf, start, extend, grab, turn, anchor, pageInfo, clear: () => { sel = null; }, tap };
 })();
 """#
 }
