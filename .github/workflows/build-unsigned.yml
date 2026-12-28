@@ -2,6 +2,8 @@ name: Build unsigned IPA
 
 on:
   workflow_dispatch:
+  push:
+    tags: ["v*"]
 
 jobs:
   build:
@@ -33,12 +35,22 @@ jobs:
           test -n "$APP_PATH"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r Reading-unsigned.ipa Payload
-          ls -lh Reading-unsigned.ipa
+          zip -r Judu-unsigned.ipa Payload
+          ls -lh Judu-unsigned.ipa
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Reading-unsigned
-          path: Reading-unsigned.ipa
+          name: Judu-unsigned
+          path: Judu-unsigned.ipa
           retention-days: 14
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 橘读 ${{ github.ref_name }}
+          files: Judu-unsigned.ipa
+          body: |
+            橘读第一版：精排 EPUB 阅读器（未签名 IPA，SideStore 自签安装）。
+            功能：精排渲染、注释气泡、高亮笔记、阅读统计、图集画廊、点图全屏、选字编辑与全书查找替换、导出 EPUB、全文搜索、全局外观。
