@@ -25,16 +25,24 @@ struct Book: Codable, Identifiable, Hashable {
     var lastReadAt: Date?
     /// 手动标记的状态；nil 表示按进度自动判定，手动标记后不再被自动规则覆盖
     var manualStatus: ReadingStatus?
+    /// 第一次读到末页的时间；之后往回翻仍算已读
+    var finishedAt: Date?
+
+    /// 停在最后一章的最后一页。要求打开过：新书的默认值在单章书上也像是“末页”
+    var isAtEnd: Bool {
+        lastReadAt != nil && !spine.isEmpty && spineIndex >= spine.count - 1 && page >= pageCount - 1
+    }
 
     var status: ReadingStatus {
         if let manualStatus { return manualStatus }
-        if progressFraction >= 0.999 { return .finished }
+        if finishedAt != nil || isAtEnd { return .finished }
         if lastReadAt != nil || spineIndex > 0 || page > 0 { return .reading }
         return .want
     }
 
     var progressFraction: Double {
         guard !spine.isEmpty else { return 0 }
+        if isAtEnd { return 1 }
         let chapterFraction = Double(spineIndex) / Double(spine.count)
         let pageFraction = pageCount > 0 ? Double(page) / Double(pageCount) / Double(spine.count) : 0
         return min(1, chapterFraction + pageFraction)
@@ -42,10 +50,8 @@ struct Book: Codable, Identifiable, Hashable {
 
     var progressText: String {
         guard !spine.isEmpty else { return "" }
-        let chapterFraction = Double(spineIndex) / Double(spine.count)
-        let pageFraction = pageCount > 0 ? Double(page) / Double(pageCount) / Double(spine.count) : 0
-        let percent = min(100, Int(((chapterFraction + pageFraction) * 100).rounded()))
-        return "\(percent)%"
+        // 向下取整：没到末页不显示 100%
+        return "\(Int(progressFraction * 100))%"
     }
 }
 
