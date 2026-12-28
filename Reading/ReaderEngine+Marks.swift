@@ -41,7 +41,7 @@ extension ReaderEngine {
             case "link":
                 if let href = info?["href"] as? String { self.follow(href) }
             default:
-                self.zoneTap(point.x)
+                self.zoneTap(point)
             }
         }
     }
