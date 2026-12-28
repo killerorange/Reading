@@ -557,6 +557,16 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         }
     }
 
+    /// 全文搜索跳转：按章内纯文本偏移定位
+    func openSearch(path: String, offset: Int) {
+        guard let index = spineByPath[path] else { return }
+        showBars = false
+        dismissOverlay()
+        session.activity()
+        queuedTurn = 0
+        show(index, .offset(offset))
+    }
+
     func open(path: String, fragment: String?) {
         guard let index = spineByPath[path] else { return }
         showBars = false
