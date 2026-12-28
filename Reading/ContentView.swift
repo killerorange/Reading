@@ -241,7 +241,7 @@ private struct ShelfView: View {
             .alert("删除这本书？", isPresented: Binding(
                 get: { bookToDelete != nil },
                 set: { if !$0 { bookToDelete = nil } }
-            ) {
+            )) {
                 Button("删除", role: .destructive) {
                     if let bookToDelete { store.delete(bookToDelete) }
                     bookToDelete = nil
