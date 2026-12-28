@@ -29,6 +29,33 @@
 		AA0000000000000000000114 /* ReaderOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000104 /* ReaderOverlay.swift */; };
 		AA0000000000000000000115 /* ReaderEngine+Marks.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000105 /* ReaderEngine+Marks.swift */; };
 		AA0000000000000000000116 /* ReadingStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000106 /* ReadingStats.swift */; };
+		AA0000000000000000000301 /* AppAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000201 /* AppAppearance.swift */; };
+		AA0000000000000000000302 /* PageHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000202 /* PageHeader.swift */; };
+		AA0000000000000000000303 /* ShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000203 /* ShelfView.swift */; };
+		AA0000000000000000000304 /* BookCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000204 /* BookCell.swift */; };
+		AA0000000000000000000305 /* NotesTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000205 /* NotesTabView.swift */; };
+		AA0000000000000000000306 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000206 /* StatsView.swift */; };
+		AA0000000000000000000307 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000207 /* SettingsView.swift */; };
+		AA0000000000000000000308 /* EditBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000208 /* EditBookView.swift */; };
+		AA0000000000000000000309 /* FindReplaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000209 /* FindReplaceView.swift */; };
+		AA0000000000000000000310 /* SystemSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000210 /* SystemSheets.swift */; };
+		AA0000000000000000000311 /* LibraryReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000211 /* LibraryReader.swift */; };
+		AA0000000000000000000312 /* ReaderPanels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000212 /* ReaderPanels.swift */; };
+		AA0000000000000000000313 /* ReaderTOCView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000213 /* ReaderTOCView.swift */; };
+		AA0000000000000000000314 /* BookSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000214 /* BookSearchView.swift */; };
+		AA0000000000000000000315 /* ImagePreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000215 /* ImagePreviewView.swift */; };
+		AA0000000000000000000316 /* ReaderPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000216 /* ReaderPage.swift */; };
+		AA0000000000000000000317 /* ReaderContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000217 /* ReaderContainerView.swift */; };
+		AA0000000000000000000318 /* ReaderEngine+Chapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000218 /* ReaderEngine+Chapters.swift */; };
+		AA0000000000000000000319 /* ReaderEngine+Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000219 /* ReaderEngine+Layout.swift */; };
+		AA0000000000000000000320 /* ReaderEngine+WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000220 /* ReaderEngine+WebView.swift */; };
+		AA0000000000000000000321 /* ReaderEngine+Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000221 /* ReaderEngine+Navigation.swift */; };
+		AA0000000000000000000322 /* ReaderEngine+Gestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000222 /* ReaderEngine+Gestures.swift */; };
+		AA0000000000000000000323 /* BookTextMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000223 /* BookTextMap.swift */; };
+		AA0000000000000000000324 /* EPUBExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000224 /* EPUBExporter.swift */; };
+		AA0000000000000000000325 /* BookSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000225 /* BookSearch.swift */; };
+		AA0000000000000000000326 /* NoteEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000226 /* NoteEditorView.swift */; };
+		AA0000000000000000000327 /* ReadingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000227 /* ReadingSession.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -56,6 +83,33 @@
 		AA0000000000000000000104 /* ReaderOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderOverlay.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000105 /* ReaderEngine+Marks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderEngine+Marks.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000106 /* ReadingStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReadingStats.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000201 /* AppAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppAppearance.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000202 /* PageHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PageHeader.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000203 /* ShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShelfView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000204 /* BookCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BookCell.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000205 /* NotesTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NotesTabView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000206 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StatsView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000207 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000208 /* EditBookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EditBookView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000209 /* FindReplaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FindReplaceView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000210 /* SystemSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SystemSheets.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000211 /* LibraryReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryReader.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000212 /* ReaderPanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderPanels.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000213 /* ReaderTOCView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderTOCView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000214 /* BookSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BookSearchView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000215 /* ImagePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImagePreviewView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000216 /* ReaderPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderPage.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000217 /* ReaderContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderContainerView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000218 /* ReaderEngine+Chapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderEngine+Chapters.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000219 /* ReaderEngine+Layout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderEngine+Layout.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000220 /* ReaderEngine+WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderEngine+WebView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000221 /* ReaderEngine+Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderEngine+Navigation.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000222 /* ReaderEngine+Gestures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderEngine+Gestures.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000223 /* BookTextMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BookTextMap.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000224 /* EPUBExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EPUBExporter.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000225 /* BookSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BookSearch.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000226 /* NoteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NoteEditorView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000227 /* ReadingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReadingSession.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -103,6 +157,33 @@
 				AA0000000000000000000046 /* ReaderSchemeHandler.swift */,
 				AA0000000000000000000045 /* ReaderScript.swift */,
 				AA0000000000000000000044 /* ReaderEngine.swift */,
+				AA0000000000000000000201 /* AppAppearance.swift */,
+				AA0000000000000000000202 /* PageHeader.swift */,
+				AA0000000000000000000203 /* ShelfView.swift */,
+				AA0000000000000000000204 /* BookCell.swift */,
+				AA0000000000000000000205 /* NotesTabView.swift */,
+				AA0000000000000000000206 /* StatsView.swift */,
+				AA0000000000000000000207 /* SettingsView.swift */,
+				AA0000000000000000000208 /* EditBookView.swift */,
+				AA0000000000000000000209 /* FindReplaceView.swift */,
+				AA0000000000000000000210 /* SystemSheets.swift */,
+				AA0000000000000000000211 /* LibraryReader.swift */,
+				AA0000000000000000000212 /* ReaderPanels.swift */,
+				AA0000000000000000000213 /* ReaderTOCView.swift */,
+				AA0000000000000000000214 /* BookSearchView.swift */,
+				AA0000000000000000000215 /* ImagePreviewView.swift */,
+				AA0000000000000000000216 /* ReaderPage.swift */,
+				AA0000000000000000000217 /* ReaderContainerView.swift */,
+				AA0000000000000000000218 /* ReaderEngine+Chapters.swift */,
+				AA0000000000000000000219 /* ReaderEngine+Layout.swift */,
+				AA0000000000000000000220 /* ReaderEngine+WebView.swift */,
+				AA0000000000000000000221 /* ReaderEngine+Navigation.swift */,
+				AA0000000000000000000222 /* ReaderEngine+Gestures.swift */,
+				AA0000000000000000000223 /* BookTextMap.swift */,
+				AA0000000000000000000224 /* EPUBExporter.swift */,
+				AA0000000000000000000225 /* BookSearch.swift */,
+				AA0000000000000000000226 /* NoteEditorView.swift */,
+				AA0000000000000000000227 /* ReadingSession.swift */,
 			);
 			path = Reading;
 			sourceTree = "<group>";
@@ -206,6 +287,33 @@
 				AA0000000000000000000093 /* ReaderSchemeHandler.swift in Sources */,
 				AA0000000000000000000092 /* ReaderScript.swift in Sources */,
 				AA0000000000000000000091 /* ReaderEngine.swift in Sources */,
+				AA0000000000000000000301 /* AppAppearance.swift in Sources */,
+				AA0000000000000000000302 /* PageHeader.swift in Sources */,
+				AA0000000000000000000303 /* ShelfView.swift in Sources */,
+				AA0000000000000000000304 /* BookCell.swift in Sources */,
+				AA0000000000000000000305 /* NotesTabView.swift in Sources */,
+				AA0000000000000000000306 /* StatsView.swift in Sources */,
+				AA0000000000000000000307 /* SettingsView.swift in Sources */,
+				AA0000000000000000000308 /* EditBookView.swift in Sources */,
+				AA0000000000000000000309 /* FindReplaceView.swift in Sources */,
+				AA0000000000000000000310 /* SystemSheets.swift in Sources */,
+				AA0000000000000000000311 /* LibraryReader.swift in Sources */,
+				AA0000000000000000000312 /* ReaderPanels.swift in Sources */,
+				AA0000000000000000000313 /* ReaderTOCView.swift in Sources */,
+				AA0000000000000000000314 /* BookSearchView.swift in Sources */,
+				AA0000000000000000000315 /* ImagePreviewView.swift in Sources */,
+				AA0000000000000000000316 /* ReaderPage.swift in Sources */,
+				AA0000000000000000000317 /* ReaderContainerView.swift in Sources */,
+				AA0000000000000000000318 /* ReaderEngine+Chapters.swift in Sources */,
+				AA0000000000000000000319 /* ReaderEngine+Layout.swift in Sources */,
+				AA0000000000000000000320 /* ReaderEngine+WebView.swift in Sources */,
+				AA0000000000000000000321 /* ReaderEngine+Navigation.swift in Sources */,
+				AA0000000000000000000322 /* ReaderEngine+Gestures.swift in Sources */,
+				AA0000000000000000000323 /* BookTextMap.swift in Sources */,
+				AA0000000000000000000324 /* EPUBExporter.swift in Sources */,
+				AA0000000000000000000325 /* BookSearch.swift in Sources */,
+				AA0000000000000000000326 /* NoteEditorView.swift in Sources */,
+				AA0000000000000000000327 /* ReadingSession.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -247,7 +355,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.9.4;
+				MARKETING_VERSION = 0.9.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -273,7 +381,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.9.4;
+				MARKETING_VERSION = 0.9.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
