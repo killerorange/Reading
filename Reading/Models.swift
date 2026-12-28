@@ -18,6 +18,13 @@ struct Book: Codable, Identifiable, Hashable {
     var pageCount: Int = 1
     var lastReadAt: Date?
 
+    var progressFraction: Double {
+        guard !spine.isEmpty else { return 0 }
+        let chapterFraction = Double(spineIndex) / Double(spine.count)
+        let pageFraction = pageCount > 0 ? Double(page) / Double(pageCount) / Double(spine.count) : 0
+        return min(1, chapterFraction + pageFraction)
+    }
+
     var progressText: String {
         guard !spine.isEmpty else { return "" }
         let chapterFraction = Double(spineIndex) / Double(spine.count)
