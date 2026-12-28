@@ -58,6 +58,7 @@
 		AA0000000000000000000327 /* ReadingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000227 /* ReadingSession.swift */; };
 		AA0000000000000000000328 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000228 /* Typography.swift */; };
 		AA0000000000000000000329 /* TypographyPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000229 /* TypographyPanel.swift */; };
+		AA0000000000000000000330 /* BookGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000230 /* BookGroups.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -114,6 +115,7 @@
 		AA0000000000000000000227 /* ReadingSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReadingSession.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000228 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Typography.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000229 /* TypographyPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TypographyPanel.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000230 /* BookGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BookGroups.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -190,6 +192,7 @@
 				AA0000000000000000000227 /* ReadingSession.swift */,
 				AA0000000000000000000228 /* Typography.swift */,
 				AA0000000000000000000229 /* TypographyPanel.swift */,
+				AA0000000000000000000230 /* BookGroups.swift */,
 			);
 			path = Reading;
 			sourceTree = "<group>";
@@ -322,6 +325,7 @@
 				AA0000000000000000000327 /* ReadingSession.swift in Sources */,
 				AA0000000000000000000328 /* Typography.swift in Sources */,
 				AA0000000000000000000329 /* TypographyPanel.swift in Sources */,
+				AA0000000000000000000330 /* BookGroups.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -363,7 +367,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -389,7 +393,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
