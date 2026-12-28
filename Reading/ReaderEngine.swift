@@ -56,6 +56,13 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
 
     @Published var showBars = false
     @Published var draft: NoteDraft?
+    @Published var imagePreview: ImagePreview?
+
+    struct ImagePreview: Identifiable {
+        let id = UUID()
+        let data: Data
+        let caption: String
+    }
     @Published private(set) var loading = false
     @Published private(set) var spineIndex = 0
     @Published private(set) var page = 0
@@ -592,7 +599,24 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         let ratio = point.x / max(1, container.bounds.width)
         if ratio < 0.3 { galleryOrTurn(-1, at: point) }
         else if ratio > 0.7 { galleryOrTurn(1, at: point) }
-        else { showBars = true }
+        else { openImageOrBars(at: point) }
+    }
+
+    /// 中间区域点中图片（画廊图/正文大图）全屏查看，否则呼出工具栏
+    private func openImageOrBars(at point: CGPoint) {
+        guard waiting == nil, !turning, current?.ready == true else { showBars = true; return }
+        script("return window.__reader.imageAt(x, y);",
+               ["x": Double(point.x), "y": Double(point.y)]) { [weak self] info in
+            guard let self else { return }
+            guard let src = info?["src"] as? String,
+                  let url = URL(string: src),
+                  let data = try? Data(contentsOf: self.book.rootURL.appendingPathComponent(
+                      String(url.path.drop(while: { $0 == "/" })).removingPercentEncoding ?? "")) else {
+                self.showBars = true
+                return
+            }
+            self.imagePreview = ImagePreview(data: data, caption: info?["caption"] as? String ?? "")
+        }
     }
 
     /// 当前页有图集画廊时先切图，切不动（或没有画廊）才翻页
