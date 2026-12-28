@@ -179,18 +179,33 @@ nonisolated enum BookEditor {
         guard !quote.isEmpty, let source = try? String(contentsOf: file, encoding: .utf8) else { return false }
         let needle = escape(quote)
         let value = escape(replacement)
+        let segs = segments(source)
+        // 先数总出现次数：只出现一次时不校验上下文
+        let total = segs.filter { !$0.tag }
+            .reduce(0) { $0 + $1.text.components(separatedBy: needle).count - 1 }
         var done = false
-        let rebuilt = segments(source).map { segment -> String in
+        let rebuilt = segs.map { segment -> String in
             guard !segment.tag, !done else { return segment.text }
             var text = segment.text
             var searchFrom = text.startIndex
             while let range = text.range(of: needle, range: searchFrom..<text.endIndex) {
-                let before = String(text[..<range.lowerBound].suffix(24))
-                let after = String(text[range.upperBound...].prefix(24))
-                let prefixOK = prefix.isEmpty || before.hasSuffix(escape(String(prefix.suffix(12))))
-                    || before.contains(escape(String(prefix.suffix(6))))
-                let suffixOK = suffix.isEmpty || after.hasPrefix(escape(String(suffix.prefix(12))))
-                    || after.contains(escape(String(suffix.prefix(6))))
+                if total == 1 {
+                    text.replaceSubrange(range, with: value)
+                    done = true
+                    break
+                }
+                let before = String(text[..<range.lowerBound].suffix(32))
+                let after = String(text[range.upperBound...].prefix(32))
+                func tail(_ s: String, _ n: Int) -> String {
+                    escape(String(s.filter { !$0.isWhitespace }.suffix(n)))
+                }
+                func head(_ s: String, _ n: Int) -> String {
+                    escape(String(s.filter { !$0.isWhitespace }.prefix(n)))
+                }
+                let beforePlain = before.filter { !$0.isWhitespace }
+                let afterPlain = after.filter { !$0.isWhitespace }
+                let prefixOK = prefix.isEmpty || beforePlain.hasSuffix(tail(prefix, 8))
+                let suffixOK = suffix.isEmpty || afterPlain.hasPrefix(head(suffix, 8))
                 if prefixOK && suffixOK {
                     text.replaceSubrange(range, with: value)
                     done = true
