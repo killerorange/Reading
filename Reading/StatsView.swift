@@ -1,0 +1,125 @@
+import SwiftUI
+
+/// 阅读统计：日/周/月/年/全部分区，数据来自 ReadingStats。
+struct StatsView: View {
+    @EnvironmentObject private var store: LibraryStore
+    @ObservedObject private var stats = ReadingStats.shared
+    @State private var range: StatsRange = .week
+    private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
+                                                   (.year, "年"), (.all, "全部")]
+
+    private var interval: DateInterval { stats.interval(range) }
+    private var total: Int { stats.total(in: interval) }
+    private var ranking: [BookReading] {
+        stats.ranking(in: interval).map { item in
+            guard let book = store.books.first(where: { $0.id.uuidString == item.bookKey }) else { return item }
+            return BookReading(bookKey: item.bookKey, title: book.title, seconds: item.seconds)
+        }
+    }
+
+    /// 柱状图数据：日/周/月按天，年按月，全部按年。
+    private var bars: [(label: String, seconds: Int)] {
+        let daily = stats.daily(in: interval)
+        switch range {
+        case .day, .week, .month:
+            let f = DateFormatter(); f.dateFormat = range == .month ? "d" : "E"
+            return daily.map { (f.string(from: $0.date), $0.seconds) }
+        case .year:
+            let f = DateFormatter(); f.dateFormat = "M月"
+            var sums: [Int: Int] = [:]
+            for d in daily { sums[Calendar.current.component(.month, from: d.date), default: 0] += d.seconds }
+            return (1...12).map { ("\($0)月", sums[$0] ?? 0) }
+        case .all:
+            var sums: [Int: Int] = [:]
+            for d in daily { sums[Calendar.current.component(.year, from: d.date), default: 0] += d.seconds }
+            return sums.keys.sorted().map { ("\($0)", sums[$0] ?? 0) }
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    Picker("统计范围", selection: $range) {
+                        ForEach(ranges, id: \.0) { Text($0.1).tag($0.0) }
+                    }
+                    .pickerStyle(.segmented)
+
+                    HStack(spacing: 12) {
+                        statCard(title: "本期时长", value: format(total))
+                        statCard(title: "阅读天数", value: "\(stats.readingDayCount) 天")
+                        statCard(title: "连续阅读", value: "\(stats.currentStreak) 天")
+                    }
+
+                    if bars.contains(where: { $0.seconds > 0 }) {
+                        barChart
+                    } else {
+                        Text("这个区间还没有阅读记录")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .padding(.vertical, 24)
+                    }
+
+                    if !ranking.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("单书排行").font(.headline)
+                            ForEach(ranking) { item in
+                                HStack {
+                                    Text(item.title).lineLimit(1)
+                                    Spacer()
+                                    Text(format(item.seconds)).foregroundStyle(.secondary)
+                                }
+                                .font(.subheadline)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    Text("累计阅读 \(format(stats.totalSeconds)) · 最长连续 \(stats.longestStreak) 天")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(16)
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top) {
+                PageHeader(title: "阅读统计")
+            }
+        }
+    }
+
+    private func statCard(title: String, value: String) -> some View {
+        VStack(spacing: 4) {
+            Text(value).font(.headline)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 14)
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var barChart: some View {
+        let maxSeconds = max(1, bars.map(\.seconds).max() ?? 1)
+        return HStack(alignment: .bottom, spacing: bars.count > 14 ? 2 : 6) {
+            ForEach(Array(bars.enumerated()), id: \.offset) { _, bar in
+                VStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(bar.seconds > 0 ? Color.accentColor : Color(.systemGray5))
+                        .frame(height: max(3, 110 * CGFloat(bar.seconds) / CGFloat(maxSeconds)))
+                    if bars.count <= 14 {
+                        Text(bar.label).font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: 140, alignment: .bottom)
+    }
+
+    private func format(_ seconds: Int) -> String {
+        if seconds < 60 { return "\(seconds) 秒" }
+        let minutes = seconds / 60
+        if minutes < 60 { return "\(minutes) 分钟" }
+        let hours = minutes / 60, rest = minutes % 60
+        return rest == 0 ? "\(hours) 小时" : "\(hours) 小时 \(rest) 分"
+    }
+}
