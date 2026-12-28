@@ -17,7 +17,7 @@ struct ShelfView: View {
     @State private var showNewGroup = false
     @State private var newGroupName = ""
     @State private var groupToRename: BookGroup?
-    @State private var renameText = 
+    @State private var renameText = ""
 
     private var visibleBooks: [Book] {
         var filtered = statusFilter.map { f in store.books.filter { $0.status == f } } ?? store.books
