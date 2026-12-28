@@ -25,7 +25,7 @@
 		AA0000000000000000000111 /* Annotations.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000101 /* Annotations.swift */; };
 		AA0000000000000000000112 /* NotesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000102 /* NotesListView.swift */; };
 		AA0000000000000000000113 /* ReaderMarksScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000103 /* ReaderMarksScript.swift */; };
-		AA0000000000000000000114 /* BookEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000104 /* BookEditor.swift */; };
+		AA0000000000000000000117 /* BookEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000107 /* BookEditor.swift */; };
 		AA0000000000000000000114 /* ReaderOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000104 /* ReaderOverlay.swift */; };
 		AA0000000000000000000115 /* ReaderEngine+Marks.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000105 /* ReaderEngine+Marks.swift */; };
 		AA0000000000000000000116 /* ReadingStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000106 /* ReadingStats.swift */; };
@@ -52,7 +52,7 @@
 		AA0000000000000000000101 /* Annotations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Annotations.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000102 /* NotesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NotesListView.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000103 /* ReaderMarksScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderMarksScript.swift"; sourceTree = "<group>"; };
-		AA0000000000000000000104 /* BookEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BookEditor.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000107 /* BookEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BookEditor.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000104 /* ReaderOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderOverlay.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000105 /* ReaderEngine+Marks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderEngine+Marks.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000106 /* ReadingStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReadingStats.swift"; sourceTree = "<group>"; };
@@ -96,7 +96,7 @@
 				AA0000000000000000000105 /* ReaderEngine+Marks.swift */,
 				AA0000000000000000000104 /* ReaderOverlay.swift */,
 				AA0000000000000000000103 /* ReaderMarksScript.swift */,
-				AA0000000000000000000104 /* BookEditor.swift */,
+				AA0000000000000000000107 /* BookEditor.swift */,
 				AA0000000000000000000102 /* NotesListView.swift */,
 				AA0000000000000000000101 /* Annotations.swift */,
 				AA0000000000000000000047 /* EPUBModels.swift */,
@@ -199,7 +199,7 @@
 				AA0000000000000000000115 /* ReaderEngine+Marks.swift in Sources */,
 				AA0000000000000000000114 /* ReaderOverlay.swift in Sources */,
 				AA0000000000000000000113 /* ReaderMarksScript.swift in Sources */,
-				AA0000000000000000000114 /* BookEditor.swift in Sources */,
+				AA0000000000000000000117 /* BookEditor.swift in Sources */,
 				AA0000000000000000000112 /* NotesListView.swift in Sources */,
 				AA0000000000000000000111 /* Annotations.swift in Sources */,
 				AA0000000000000000000094 /* EPUBModels.swift in Sources */,
