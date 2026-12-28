@@ -1,5 +1,11 @@
 import Foundation
 
+enum ReadingStatus: String, Codable, CaseIterable {
+    case want = "想读"
+    case reading = "在读"
+    case finished = "已读"
+}
+
 struct Book: Codable, Identifiable, Hashable {
     var id: UUID
     var title: String
@@ -17,6 +23,15 @@ struct Book: Codable, Identifiable, Hashable {
     var page: Int = 0
     var pageCount: Int = 1
     var lastReadAt: Date?
+    /// 手动标记的状态；nil 表示按进度自动判定，手动标记后不再被自动规则覆盖
+    var manualStatus: ReadingStatus?
+
+    var status: ReadingStatus {
+        if let manualStatus { return manualStatus }
+        if progressFraction >= 0.999 { return .finished }
+        if lastReadAt != nil || spineIndex > 0 || page > 0 { return .reading }
+        return .want
+    }
 
     var progressFraction: Double {
         guard !spine.isEmpty else { return 0 }
