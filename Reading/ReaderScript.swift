@@ -407,6 +407,18 @@ function goto(p) {
   return { page, count, offset: offsetOfPage(page), ...window.__marks.pageInfo(Z) };
 }
 
+// 一次点按/滑动要做的事在页面里一次做完：命中链接或高亮 → 画廊切图 → 翻页
+function act(x, y, dir, hitTest) {
+  if (hitTest) {
+    const hit = window.__marks.tap(x, y);
+    if (hit.kind !== 'none') return hit;
+  }
+  if (!dir) return { kind: 'none' };
+  if (galleryStep(dir, x, y)) return { kind: 'gallery' };
+  if (page + dir < 0 || page + dir >= count) return { kind: 'edge' };   // 换章交给原生
+  return { kind: 'turned', info: goto(page + dir) };
+}
+
 window.__reader = {
   async layout(o) {
     if (document.getElementsByTagName('parsererror').length || !document.body) return { parseError: true };
@@ -439,7 +451,7 @@ window.__reader = {
     return result;
   },
   goto,
-  galleryStep(dir, x, y) { return { moved: galleryStep(dir, x, y) }; },
+  act,
   // 点中图片（画廊当前图或正文图）返回原图地址与图题，供原生全屏查看
   // 搜索跳转后闪一下关键词
   flash(offset, length) {
