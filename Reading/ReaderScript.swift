@@ -441,6 +441,32 @@ window.__reader = {
   goto,
   galleryStep(dir, x, y) { return { moved: galleryStep(dir, x, y) }; },
   // 点中图片（画廊当前图或正文图）返回原图地址与图题，供原生全屏查看
+  // 搜索跳转后闪一下关键词
+  flash(offset, length) {
+    const { nodes, starts } = textIndex();
+    let lo = 0, hi = nodes.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (starts[mid] + nodes[mid].data.length <= offset) lo = mid + 1; else hi = mid;
+    }
+    if (lo >= nodes.length) return {};
+    const node = nodes[lo];
+    const at = Math.max(0, offset - starts[lo]);
+    const range = document.createRange();
+    range.setStart(node, Math.min(at, node.data.length));
+    range.setEnd(node, Math.min(at + length, node.data.length));
+    const k = factor();
+    for (const r of range.getClientRects()) {
+      const box = make('div');
+      box.style.cssText = `position:absolute;left:${(r.left * k + window.scrollX) / Z}px;top:${(r.top * k) / Z}px;` +
+        `width:${r.width * k / Z}px;height:${r.height * k / Z}px;background:rgba(255,214,64,.55);` +
+        'border-radius:2px;pointer-events:none;z-index:99;transition:opacity .8s;';
+      document.body.appendChild(box);
+      setTimeout(() => { box.style.opacity = '0'; }, 900);
+      setTimeout(() => box.remove(), 1800);
+    }
+    return {};
+  },
   imageAt(x, y) {
     let best = null;
     for (const img of document.images) {
