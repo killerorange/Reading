@@ -35,7 +35,19 @@ function setStyle(el, prop, value) {
   if (!originals.has(el)) originals.set(el, el.getAttribute('style'));
   el.style.setProperty(prop, value, 'important');
 }
+const galleryIndexes = [];   // 重排版后恢复各画廊停留的图序
 function restore() {
+  galleryIndexes.length = 0;
+  document.querySelectorAll('.reader-gallery').forEach(g => {
+    galleryIndexes.push(parseInt(g.dataset.index) || 0);
+    const track = g.querySelector('.reader-gallery-track');
+    if (track) { while (track.firstChild) g.insertBefore(track.firstChild, track); track.remove(); }
+    const dots = g.querySelector('.reader-gallery-dots');
+    if (dots) dots.remove();
+    g.classList.remove('reader-gallery');
+    g.querySelectorAll('.reader-gallery-cell').forEach(c => c.classList.remove('reader-gallery-cell'));
+    delete g.dataset.index;
+  });
   originals.forEach((style, el) => style === null ? el.removeAttribute('style') : el.setAttribute('style', style));
   originals.clear();
   ['reader-layout', 'reader-bg', 'reader-end', 'reader-marks'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
@@ -126,7 +138,17 @@ p{margin-bottom:0.4em!important;orphans:1;widows:1;}
 img,svg,video{max-width:100%!important;max-height:${px(o.h - o.top - o.bottom)}!important;object-fit:contain;break-inside:avoid;}
 table,figure,tr{break-inside:avoid;}
 h1,h2,h3,h4{break-after:avoid;}
-.duokan-footnote-content{display:none!important;}`;
+.duokan-footnote-content{display:none!important;}
+.reader-gallery{position:relative!important;overflow:hidden!important;break-inside:avoid;
+ border:1px solid ${o.dark ? '#444' : '#d8d8d8'}!important;border-radius:4px;
+ background:${o.dark ? '#1c1c1c' : '#fff'}!important;margin:0.5em 0!important;padding:0 0 ${px(24)} 0!important;}
+.reader-gallery-track{display:flex!important;transition:transform .28s ease;}
+.reader-gallery-cell{flex:0 0 100%!important;box-sizing:border-box!important;padding:${px(10)}!important;text-align:center!important;}
+.reader-gallery-cell img{max-width:100%!important;max-height:${px(Math.max(120, o.h - o.top - o.bottom - 110))}!important;object-fit:contain!important;}
+.reader-gallery-dots{position:absolute;left:0;right:0;bottom:${px(7)};text-align:center;line-height:1;}
+.reader-gallery-dots span{display:inline-block;width:${px(6)};height:${px(6)};border-radius:50%;
+ margin:0 ${px(3)};background:${o.dark ? '#555' : '#ccc'};}
+.reader-gallery-dots span.on{background:${o.dark ? '#ddd' : '#666'};}`;
   (document.querySelector('head') || document.documentElement).appendChild(style);
 }
 
@@ -316,6 +338,42 @@ function applyBleed(o) {
   }
 }
 
+/* ---------- 图集画廊（duokan-image-gallery） ---------- */
+// 书 CSS 只给居中，画框滑动由阅读引擎实现：cell 横排进轨道，JS 平移切换，圆点指示。
+function buildGalleries() {
+  document.querySelectorAll('.duokan-image-gallery').forEach((g, gi) => {
+    const cells = Array.from(g.children).filter(c => c.classList.contains('duokan-image-gallery-cell'));
+    if (cells.length < 2) return;
+    const index = Math.min(cells.length - 1, Math.max(0, galleryIndexes[gi] || 0));
+    g.classList.add('reader-gallery');
+    g.dataset.index = String(index);
+    const track = make('div'); track.className = 'reader-gallery-track';
+    track.style.transform = `translateX(${-index * 100}%)`;
+    cells.forEach(c => { c.classList.add('reader-gallery-cell'); track.appendChild(c); });
+    g.appendChild(track);
+    const dots = make('div'); dots.className = 'reader-gallery-dots';
+    cells.forEach((_, i) => { const d = make('span'); if (i === index) d.className = 'on'; dots.appendChild(d); });
+    g.appendChild(dots);
+  });
+}
+
+// 当前页上的画廊朝 dir（+1 下一张 / -1 上一张）切换；切不动返回 false，交给翻页
+function galleryStep(dir, x, y) {
+  for (const g of document.querySelectorAll('.reader-gallery')) {
+    const r = g.getBoundingClientRect();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;   // 只响应框内手势
+    const track = g.querySelector('.reader-gallery-track');
+    const total = track.children.length;
+    const next = Math.min(total - 1, Math.max(0, (parseInt(g.dataset.index) || 0) + dir));
+    if (next === (parseInt(g.dataset.index) || 0)) return false;
+    g.dataset.index = String(next);
+    track.style.transform = `translateX(${-next * 100}%)`;
+    g.querySelectorAll('.reader-gallery-dots span').forEach((d, i) => d.classList.toggle('on', i === next));
+    return true;
+  }
+  return false;
+}
+
 /* ---------- 等待资源 ---------- */
 const within = (promise, ms) => Promise.race([promise, new Promise(done => setTimeout(done, ms))]);
 
@@ -358,6 +416,7 @@ window.__reader = {
     baseStyles(o.fontBase);
     background = captureBackground();
     layoutStyles(o);
+    buildGalleries();
     remapFonts();
     if (o.dark) applyDark();
     addBackground(o);
@@ -376,7 +435,8 @@ window.__reader = {
     await painted();
     return result;
   },
-  goto
+  goto,
+  galleryStep(dir, x, y) { return { moved: galleryStep(dir, x, y) }; }
 };
 // 供选字与高亮脚本使用
 window.__core = { W: () => W, page: () => page, count: () => count, factor, offsetOfPage, goto };
