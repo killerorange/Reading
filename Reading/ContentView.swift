@@ -207,7 +207,7 @@ private struct ShelfView: View {
                 FindReplaceView(book: book, extracted: store.extractedDirectory(book))
             }
             .sheet(item: $exportItem) { item in
-                ActivityShare(items: [item.url])
+                ShareSheet(items: [item.url])
             }
             .alert("书架", isPresented: Binding(get: { shelfMessage != nil },
                                                set: { if !$0 { shelfMessage = nil } })) {
@@ -606,7 +606,7 @@ private struct SettingsView: View {
                     LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
                 Section("关于") {
-                    LabeledContent("版本", value: "0.8.1（全文搜索）")
+                    LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -662,7 +662,7 @@ private struct ExportItem: Identifiable {
     let url: URL
 }
 
-private struct ActivityShare: UIViewControllerRepresentable {
+struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: items, applicationActivities: nil)
