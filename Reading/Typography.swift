@@ -32,8 +32,8 @@ enum TypographyStore {
         norm(&settings.lineHeight, 1.7, 1.2...2.2)
         norm(&settings.paraSpacing, 0.4, 0...1.5)
         norm(&settings.sideMargin, 26, 8...48)
-        norm(&settings.topMargin, 24, 0...64)
-        norm(&settings.bottomMargin, 24, 0...64)
+        norm(&settings.topMargin, -1, 0...64)
+        norm(&settings.bottomMargin, -1, 0...64)
         var dict = all()
         if settings.isDefault { dict[bookKey] = nil } else { dict[bookKey] = settings }
         if let data = try? JSONEncoder().encode(dict) {
