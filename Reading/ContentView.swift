@@ -55,6 +55,19 @@ private struct ShelfView: View {
     @State private var bookToDelete: Book?
     @State private var bookToEdit: Book?
     @State private var readingBook: Book?
+    @State private var statusFilter: ReadingStatus?
+
+    private var visibleBooks: [Book] {
+        let filtered = statusFilter.map { f in store.books.filter { $0.status == f } } ?? store.books
+        if statusFilter == .reading {
+            return filtered.sorted { ($0.lastReadAt ?? .distantPast) > ($1.lastReadAt ?? .distantPast) }
+        }
+        return filtered
+    }
+
+    private func count(_ status: ReadingStatus?) -> Int {
+        status.map { f in store.books.filter { $0.status == f }.count } ?? store.books.count
+    }
 
     private let columns = [GridItem(.flexible(), spacing: 16),
                            GridItem(.flexible(), spacing: 16),
@@ -64,13 +77,31 @@ private struct ShelfView: View {
         NavigationStack {
             VStack(spacing: 0) {
             PageHeader(title: "书架") { showImporter = true }
+            if !store.books.isEmpty {
+                Picker("状态筛选", selection: $statusFilter) {
+                    Text("全部 \(count(nil))").tag(ReadingStatus?.none)
+                    ForEach(ReadingStatus.allCases, id: \.self) { status in
+                        Text("\(status.rawValue) \(count(status))").tag(ReadingStatus?.some(status))
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+            }
             Group {
                 if store.books.isEmpty {
                     emptyState
+                } else if visibleBooks.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "books.vertical")
+                            .font(.system(size: 40)).foregroundStyle(.secondary)
+                        Text("这里还没有书").foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
                         LazyVGrid(columns: columns, spacing: 20) {
-                            ForEach(store.books) { book in
+                            ForEach(visibleBooks) { book in
                                 Button {
                                     readingBook = book
                                 } label: {
@@ -78,6 +109,21 @@ private struct ShelfView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu {
+                                    Menu {
+                                        ForEach(ReadingStatus.allCases, id: \.self) { status in
+                                            Button {
+                                                store.setStatus(bookID: book.id, status: status)
+                                            } label: {
+                                                Label(status.rawValue,
+                                                      systemImage: book.status == status ? "checkmark" : "circle")
+                                            }
+                                        }
+                                        Button("自动判定") {
+                                            store.setStatus(bookID: book.id, status: nil)
+                                        }
+                                    } label: {
+                                        Label("标记状态（当前：\(book.status.rawValue)）", systemImage: "bookmark")
+                                    }
                                     Button {
                                         bookToEdit = book
                                     } label: {
@@ -184,6 +230,14 @@ private struct BookCell: View {
             cover
                 .aspectRatio(0.72, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(alignment: .topLeading) {
+                    Text(book.status.rawValue)
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(statusColor.opacity(0.85), in: Capsule())
+                        .foregroundStyle(.white)
+                        .padding(6)
+                }
                 .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
             Text(book.title)
                 .font(.subheadline.weight(.medium))
@@ -199,6 +253,14 @@ private struct BookCell: View {
             }
             .font(.caption)
             .foregroundStyle(.secondary)
+        }
+    }
+
+    private var statusColor: Color {
+        switch book.status {
+        case .want: return .gray
+        case .reading: return .blue
+        case .finished: return .green
         }
     }
 
@@ -265,8 +327,12 @@ private struct NotesTabView: View {
             NotesListView(bookInfo: { key in
                 guard let book = store.books.first(where: { $0.id.uuidString == key }) else { return nil }
                 let cover = store.coverURL(book).flatMap { UIImage(contentsOfFile: $0.path) }
-                return NotesBookInfo(title: book.title, cover: cover,
-                                     progress: book.progressFraction)
+                let progress: Double? = switch book.status {
+                case .want: nil
+                case .reading: book.progressFraction
+                case .finished: 1
+                }
+                return NotesBookInfo(title: book.title, cover: cover, progress: progress)
             }) { location in
                 if let book = store.books.first(where: { $0.id.uuidString == location.bookKey }) {
                     jumpRequest = JumpRequest(book: book, location: location)
@@ -459,7 +525,7 @@ private struct SettingsView: View {
                     LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
                 Section("关于") {
-                    LabeledContent("版本", value: "0.4.1（第四轮修复）")
+                    LabeledContent("版本", value: "0.5.0（想读/在读/已读）")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
