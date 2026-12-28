@@ -71,6 +71,8 @@ private struct ReaderContent: View {
 
     @State private var showTOC = false
     @State private var showTheme = false
+    @State private var showMore = false
+    @State private var showSearch = false
 
     var body: some View {
         ZStack {
@@ -100,6 +102,7 @@ private struct ReaderContent: View {
                         barButton("目录", "list.bullet") { showTOC = true }
                         barButton("深色", dark ? "sun.max" : "moon") { dark.toggle() }
                         barButton("主题", "textformat.size") { showTheme = true }
+                        barButton("更多", "ellipsis.circle") { showMore = true }
                     }
                     .padding(.vertical, 8)
                     .glassEffect()
@@ -117,6 +120,13 @@ private struct ReaderContent: View {
                 showTOC = false
                 engine.open(path: entry.path, fragment: entry.fragment)
             }
+        }
+        .sheet(isPresented: $showMore) {
+            MorePanel { showMore = false; showSearch = true }
+                .presentationDetents([.height(220)])
+        }
+        .sheet(isPresented: $showSearch) {
+            BookSearchView(engine: engine)
         }
         .sheet(isPresented: $showTheme) {
             ThemePanel(zoom: $zoom)
@@ -330,5 +340,127 @@ private struct ThemePanel: View {
         Text("\(Int((value * 100).rounded()))%")
             .monospacedDigit()
             .frame(width: 52, alignment: .trailing)   // 两行定宽右对齐
+    }
+}
+
+/// 「更多」子目录：功能格子，后续新功能往这里加
+private struct MorePanel: View {
+    let openSearch: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("更多").font(.headline)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 16) {
+                Button(action: openSearch) {
+                    VStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 22))
+                            .frame(width: 56, height: 56)
+                            .background(Color.white, in: Circle())
+                            .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+                        Text("全文搜索").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(white: 0.96))
+    }
+}
+
+/// 全文搜索：按章分组、关键词蓝字，点结果跳到原文
+private struct BookSearchView: View {
+    @ObservedObject var engine: ReaderEngine
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var results: [BookSearch.Result] = []
+    @State private var searched = false
+    @State private var busy = false
+    @FocusState private var focused: Bool
+
+    private var groups: [(title: String, items: [BookSearch.Result])] {
+        var order: [String] = []
+        var map: [String: [BookSearch.Result]] = [:]
+        for result in results {
+            if map[result.chapterTitle] == nil { order.append(result.chapterTitle) }
+            map[result.chapterTitle, default: []].append(result)
+        }
+        return order.map { ($0, map[$0] ?? []) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if busy {
+                    ProgressView("搜索中…").frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if searched && results.isEmpty {
+                    ContentUnavailableView("没有找到", systemImage: "magnifyingglass",
+                                           description: Text("换个关键词试试"))
+                } else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 18) {
+                            ForEach(groups, id: \.title) { group in
+                                Text(group.title).font(.headline)
+                                ForEach(group.items) { result in
+                                    Button {
+                                        dismiss()
+                                        engine.openSearch(path: result.chapterPath, offset: result.offset)
+                                    } label: {
+                                        Text(attributed(result))
+                                            .multilineTextAlignment(.leading)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                            .padding(14)
+                                            .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .padding(16)
+                    }
+                }
+            }
+            .background(Color(white: 0.96))
+            .navigationTitle("全文搜索")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "搜索全书")
+            .onSubmit(of: .search) { search() }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("搜索") { search() }.disabled(query.isEmpty || busy)
+                }
+            }
+        }
+    }
+
+    private func attributed(_ result: BookSearch.Result) -> AttributedString {
+        var text = AttributedString(result.before)
+        var match = AttributedString(result.match)
+        match.foregroundColor = .blue
+        text += match
+        text += AttributedString(result.after)
+        return text
+    }
+
+    private func search() {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        guard !needle.isEmpty else { return }
+        busy = true
+        let root = engine.book.rootURL
+        let chapters = engine.book.spine.enumerated().map {
+            (path: $0.element.path, title: engine.chapterTitle($0.offset))
+        }
+        Task {
+            results = await Task.detached(priority: .userInitiated) {
+                BookSearch.search(extracted: root, chapters: chapters, query: needle)
+            }.value
+            searched = true
+            busy = false
+        }
     }
 }
