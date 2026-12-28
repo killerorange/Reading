@@ -58,6 +58,7 @@ final class ReaderEngine: NSObject, ObservableObject {
 
     var zoom: Double
     var dark: Bool
+    var typography = TypographySettings()
 
     let progressKey: String
     let overlay = ReaderOverlayView(frame: .zero)
@@ -96,6 +97,7 @@ final class ReaderEngine: NSObject, ObservableObject {
         self.progressKey = progressKey ?? book.key
         self.zoom = zoom
         self.dark = dark
+        self.typography = TypographyStore.load(bookKey: progressKey ?? book.key)
         schemeHandler = ReaderSchemeHandler(root: book.rootURL)
         var map: [String: Int] = [:]
         for (i, item) in book.spine.enumerated() where map[item.path] == nil { map[item.path] = i }
