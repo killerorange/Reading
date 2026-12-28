@@ -136,6 +136,13 @@ final class LibraryStore: ObservableObject {
         save()
     }
 
+    /// 长按手动标记想读/在读/已读；传 nil 恢复自动判定。
+    func setStatus(bookID: UUID, status: ReadingStatus?) {
+        guard let index = books.firstIndex(where: { $0.id == bookID }) else { return }
+        books[index].manualStatus = status
+        save()
+    }
+
     func book(withID id: UUID) -> Book? {
         books.first { $0.id == id }
     }
