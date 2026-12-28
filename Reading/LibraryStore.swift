@@ -111,6 +111,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func delete(_ book: Book) {
+        AnnotationStore.shared.removeBook(book.id.uuidString)
         try? fm.removeItem(at: bookDirectory(book))
         books.removeAll { $0.id == book.id }
         save()
@@ -122,6 +123,16 @@ final class LibraryStore: ObservableObject {
         books[index].page = page
         books[index].pageCount = max(1, pageCount)
         books[index].lastReadAt = Date()
+        save()
+    }
+
+    /// 书架长按编辑：只改显示用的书名/作者，不动书籍文件与进度。
+    func updateMetadata(bookID: UUID, title: String, author: String) {
+        guard let index = books.firstIndex(where: { $0.id == bookID }) else { return }
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { return }
+        books[index].title = trimmedTitle
+        books[index].author = author.trimmingCharacters(in: .whitespacesAndNewlines)
         save()
     }
 
