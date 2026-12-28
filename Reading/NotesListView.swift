@@ -7,6 +7,8 @@ struct NotesBookInfo {
     var progress: Double? = nil
     /// 不传则用本阅读器统计的累计时长
     var readingSeconds: Int? = nil
+    /// 想读 / 在读 / 已读（Models.swift）
+    var status: ReadingStatus? = nil
 }
 
 /// 笔记列表组件，嵌入「笔记」标签页。自身不带 NavigationStack。
@@ -210,19 +212,20 @@ struct NotesListView: View {
     }
 
     private func subtitle(_ key: String, _ info: NotesBookInfo?) -> String {
-        var parts: [String] = []
-        if let progress = info?.progress {
-            if progress >= 0.999 {
-                parts.append("读完")
-            } else {
-                parts.append("在读")
-                parts.append("进度 \(Int(max(0, progress) * 100))%")
-            }
+        let minutes = (info?.readingSeconds ?? stats.seconds(for: key)) / 60
+        let time = minutes < 60 ? "阅读 \(minutes) 分钟" : "阅读 \(minutes / 60) 小时 \(minutes % 60) 分钟"
+        let status = info?.status ?? info?.progress.map { $0 >= 0.999 ? .finished : .reading }
+        switch status {
+        case .want?:
+            return "想读"
+        case .reading?:
+            let percent = info?.progress.map { "进度 \(Int(min(1, max(0, $0)) * 100))%" }
+            return ["在读", percent, time].compactMap { $0 }.joined(separator: " · ")
+        case .finished?:
+            return "已读完 · " + time
+        case nil:
+            return time
         }
-        let seconds = info?.readingSeconds ?? stats.seconds(for: key)
-        let minutes = seconds / 60
-        parts.append(minutes < 60 ? "阅读 \(minutes) 分钟" : "阅读 \(minutes / 60) 小时 \(minutes % 60) 分钟")
-        return parts.joined(separator: " · ")
     }
 
     /// 匹配到的关键词标红
