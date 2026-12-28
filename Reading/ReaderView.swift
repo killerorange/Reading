@@ -125,6 +125,13 @@ private struct ReaderContent: View {
         .fullScreenCover(item: $engine.imagePreview) { preview in
             ImagePreviewView(preview: preview)
         }
+        .sheet(item: $engine.editDraft) { draft in
+            NoteEditorView(quote: draft.quote, initial: draft.initial, title: "编辑", onSave: draft.save)
+        }
+        .alert("编辑", isPresented: Binding(get: { engine.editMessage != nil },
+                                           set: { if !$0 { engine.editMessage = nil } })) {
+            Button("好", role: .cancel) {}
+        } message: { Text(engine.editMessage ?? "") }
         .sheet(item: $engine.draft) { draft in
             NoteEditorView(quote: draft.quote, initial: draft.initial,
                            onTyping: { engine.session.activity() }, onSave: draft.save)
