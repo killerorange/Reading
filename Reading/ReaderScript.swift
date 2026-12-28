@@ -38,7 +38,7 @@ function setStyle(el, prop, value) {
 function restore() {
   originals.forEach((style, el) => style === null ? el.removeAttribute('style') : el.setAttribute('style', style));
   originals.clear();
-  ['reader-layout', 'reader-bg', 'reader-end'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+  ['reader-layout', 'reader-bg', 'reader-end', 'reader-marks'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
 }
 const content = () => Array.from(document.body.querySelectorAll('*'));
 
@@ -335,6 +335,7 @@ function pageFor(t) {
   if (t.type === 'fragment') return pageOfFragment(t.id);
   if (t.type === 'restore') return (t.count === count) ? t.page : pageOfOffset(t.offset);
   if (t.type === 'offset') return pageOfOffset(t.offset);
+  if (t.type === 'mark') return window.__marks.pageOf(t.anchor);
   return 0;
 }
 
@@ -352,6 +353,7 @@ window.__reader = {
     window.scrollTo(0, 0);
     restore();
     index = null;
+    window.__marks.reset();
     W = o.w; H = o.h; Z = o.zoom;
     baseStyles(o.fontBase);
     background = captureBackground();
@@ -364,6 +366,7 @@ window.__reader = {
     applyBleed(o);
     measure();
     const result = goto(pageFor(o.target));
+    window.__marks.draw(o.marks, o.dark);
     await painted();
     return result;
   },
@@ -373,20 +376,10 @@ window.__reader = {
     await painted();
     return result;
   },
-  goto,
-  hit(x, y) {
-    const el = document.elementFromPoint(x, y);
-    const a = el && el.closest('a');
-    if (!a || !a.getAttribute('href')) return { kind: 'none' };
-    const href = a.getAttribute('href');
-    const note = a.classList.contains('duokan-footnote') || a.getAttribute('epub:type') === 'noteref';
-    if (note && href.startsWith('#')) {
-      const target = document.getElementById(decodeURIComponent(href.slice(1)));
-      if (target) return { kind: 'note', text: target.textContent.trim() };
-    }
-    return { kind: 'link', href: a.href };
-  }
+  goto
 };
+// 供选字与高亮脚本使用
+window.__core = { W: () => W, page: () => page, factor, offsetOfPage };
 })();
 """#
 }
