@@ -123,6 +123,9 @@ final class LibraryStore: ObservableObject {
         books[index].page = page
         books[index].pageCount = max(1, pageCount)
         books[index].lastReadAt = Date()
+        if books[index].finishedAt == nil, books[index].isAtEnd {
+            books[index].finishedAt = Date()
+        }
         save()
     }
 
