@@ -222,8 +222,9 @@ extension ReaderEngine {
                 guard let self else { return }
                 let ok = BookEditor.editOnce(extracted: self.book.rootURL, chapterPath: path,
                                              quote: anchor.quote, prefix: anchor.prefix,
-                                             suffix: anchor.suffix, replacement: text)
-                self.editMessage = ok ? "已保存修改" : "没找到原文位置，未修改（跨标签选区暂不支持）"
+                                             suffix: anchor.suffix, textStart: anchor.textStart,
+                                             replacement: text)
+                self.editMessage = ok ? "已保存修改" : "没找到原文位置，未修改"
                 if ok { self.reloadChapter() }
             }
         }
