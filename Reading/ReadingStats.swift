@@ -81,6 +81,22 @@ final class ReadingStats: ObservableObject {
         try? JSONEncoder().encode(working).write(to: file, options: .atomic)
     }
 
+    /// 备份恢复：逐日逐书取较大值，重复恢复不翻倍
+    func merge(_ incoming: Storage) {
+        var updated = working
+        for (day, perBook) in incoming.days {
+            for (bookKey, seconds) in perBook {
+                updated.days[day, default: [:]][bookKey] =
+                    max(updated.days[day]?[bookKey] ?? 0, seconds)
+            }
+        }
+        for (bookKey, title) in incoming.titles where updated.titles[bookKey] == nil {
+            updated.titles[bookKey] = title
+        }
+        working = updated
+        save()
+    }
+
     // MARK: - 读取
 
     /// 某个分区包含 reference 的时间段；all 从最早记录算起
