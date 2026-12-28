@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 import UIKit
 
 struct ContentView: View {
+    @AppStorage("app.appearance") private var appearance = "system"
     @EnvironmentObject private var store: LibraryStore
 
     var body: some View {
@@ -20,7 +21,7 @@ struct ContentView: View {
                 SettingsView()
             }
         }
-        .preferredColorScheme(.light)
+        .preferredColorScheme(appearance == "dark" ? .dark : appearance == "light" ? .light : nil)
     }
 }
 
@@ -598,11 +599,16 @@ private struct EditBookView: View {
 }
 
 private struct SettingsView: View {
+    @AppStorage("app.appearance") private var appearance = "system"
     var body: some View {
         NavigationStack {
             List {
                 Section("阅读") {
-                    LabeledContent("深色模式", value: "阅读页内切换")
+                    Picker("外观", selection: $appearance) {
+                        Text("浅色").tag("light")
+                        Text("深色").tag("dark")
+                        Text("跟随系统").tag("system")
+                    }
                     LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
                 Section("关于") {
