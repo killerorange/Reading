@@ -305,6 +305,7 @@ struct NotesListView: View {
 /// 引文 + 想法输入
 struct NoteEditorView: View {
     let quote: String
+    var title = "笔记"
     let onSave: (String) -> Void
     var onTyping: () -> Void = {}
 
@@ -312,8 +313,9 @@ struct NoteEditorView: View {
     @State private var text: String
     @FocusState private var focused: Bool
 
-    init(quote: String, initial: String, onTyping: @escaping () -> Void = {}, onSave: @escaping (String) -> Void) {
+    init(quote: String, initial: String, title: String = "笔记", onTyping: @escaping () -> Void = {}, onSave: @escaping (String) -> Void) {
         self.quote = quote
+        self.title = title
         self.onSave = onSave
         self.onTyping = onTyping
         _text = State(initialValue: initial)
@@ -333,7 +335,7 @@ struct NoteEditorView: View {
                     .onChange(of: text) { _, _ in onTyping() }
             }
             .padding()
-            .navigationTitle("笔记")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
