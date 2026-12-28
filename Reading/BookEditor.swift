@@ -288,3 +288,79 @@ nonisolated enum BookEditor {
         return output.subdata(in: 2..<(written - 4))
     }
 }
+
+/// 全文搜索：后台扫描 spine 章节纯文本，按章分组返回上下文
+nonisolated enum BookSearch {
+    struct Result: Identifiable {
+        let id = UUID()
+        let chapterPath: String
+        let chapterTitle: String
+        let offset: Int          // 章内纯文本字符偏移，供阅读页定位
+        let before: String
+        let match: String
+        let after: String
+    }
+
+    static func search(extracted: URL, chapters: [(path: String, title: String)],
+                       query: String, limit: Int = 500) -> [Result] {
+        guard !query.isEmpty else { return [] }
+        var results: [Result] = []
+        for chapter in chapters {
+            if results.count >= limit { break }
+            let file = extracted.appendingPathComponent(chapter.path)
+            guard let source = try? String(contentsOf: file, encoding: .utf8) else { continue }
+            let text = plainText(source)
+            var from = text.startIndex
+            while let range = text.range(of: query, range: from..<text.endIndex) {
+                let offset = text.distance(from: text.startIndex, to: range.lowerBound)
+                let start = text.index(range.lowerBound, offsetBy: -28, limitedBy: text.startIndex) ?? text.startIndex
+                let end = text.index(range.upperBound, offsetBy: 28, limitedBy: text.endIndex) ?? text.endIndex
+                results.append(Result(
+                    chapterPath: chapter.path, chapterTitle: chapter.title, offset: offset,
+                    before: clean(String(text[start..<range.lowerBound])),
+                    match: query,
+                    after: clean(String(text[range.upperBound..<end]))))
+                if results.count >= limit { break }
+                from = range.upperBound
+            }
+        }
+        return results
+    }
+
+    private static func clean(_ text: String) -> String {
+        text.replacingOccurrences(of: "\n", with: " ")
+            .replacingOccurrences(of: "\u{00A0}", with: " ")
+    }
+
+    /// 与阅读页 JS 文本节点拼接口径一致：body 内去标签、解实体、保留空白
+    static func plainText(_ source: String) -> String {
+        var body = source
+        if let start = body.range(of: "<body", options: .caseInsensitive),
+           let open = body.range(of: ">", range: start.lowerBound..<body.endIndex) {
+            body = String(body[open.upperBound...])
+        }
+        if let end = body.range(of: "</body>", options: .caseInsensitive) {
+            body = String(body[..<end.lowerBound])
+        }
+        var text = ""
+        var rest = Substring(body)
+        var inRaw = false
+        while let lt = rest.firstIndex(of: "<") {
+            if !inRaw { text += rest[..<lt] }
+            guard let gt = rest[lt...].firstIndex(of: ">") else { break }
+            let tag = rest[lt...gt].lowercased()
+            if tag.hasPrefix("<script") || tag.hasPrefix("<style") { inRaw = true }
+            if tag.hasPrefix("</script") || tag.hasPrefix("</style") { inRaw = false }
+            rest = rest[rest.index(after: gt)...]
+        }
+        if !inRaw { text += rest }
+        return text
+            .replacingOccurrences(of: "&nbsp;", with: "\u{00A0}")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&apos;", with: "'")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&amp;", with: "&")
+    }
+}
