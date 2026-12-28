@@ -4,12 +4,14 @@ import SwiftUI
 struct PageHeader: View {
     let title: String
     var onAdd: (() -> Void)? = nil
+    var menu: AnyView? = nil
 
     var body: some View {
         HStack {
             Text(title)
                 .font(.title2.weight(.bold))
             Spacer()
+            if let menu { menu }
             if let onAdd {
                 Button(action: onAdd) {
                     Image(systemName: "plus")
