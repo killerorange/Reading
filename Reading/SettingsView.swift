@@ -1,7 +1,12 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @EnvironmentObject private var store: LibraryStore
     @AppStorage(AppAppearance.key) private var appearance = "system"
+    @State private var backupItem: BackupItem?
+    @State private var showRestorePicker = false
+    @State private var message: String?
+
     var body: some View {
         NavigationStack {
             List {
@@ -13,6 +18,24 @@ struct SettingsView: View {
                     }
                     LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
+                Section("备份与恢复") {
+                    Button {
+                        do {
+                            backupItem = BackupItem(url: try BackupService.exportFile(store: store))
+                        } catch {
+                            message = "备份失败：\(error.localizedDescription)"
+                        }
+                    } label: {
+                        Label("导出备份", systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        showRestorePicker = true
+                    } label: {
+                        Label("从备份恢复", systemImage: "square.and.arrow.down")
+                    }
+                    Text("备份包含笔记、阅读统计、进度、状态、分组与排版设置，不含书籍文件。恢复时按书名和作者匹配已导入的书。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Section("关于") {
                     LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-")
                 }
@@ -22,6 +45,32 @@ struct SettingsView: View {
             .safeAreaInset(edge: .top) {
                 PageHeader(title: "设置")
             }
+            .sheet(item: $backupItem) { item in
+                ShareSheet(items: [item.url])
+            }
+            .sheet(isPresented: $showRestorePicker) {
+                DocumentPicker(contentTypes: [.json]) { urls in
+                    showRestorePicker = false
+                    guard let url = urls.first else { return }
+                    do {
+                        message = try BackupService.restore(from: url, store: store)
+                    } catch {
+                        message = "恢复失败：\(error.localizedDescription)"
+                    }
+                } onCancel: {
+                    showRestorePicker = false
+                }
+                .ignoresSafeArea()
+            }
+            .alert("备份与恢复", isPresented: Binding(get: { message != nil },
+                                                    set: { if !$0 { message = nil } })) {
+                Button("好", role: .cancel) {}
+            } message: { Text(message ?? "") }
         }
     }
+}
+
+private struct BackupItem: Identifiable {
+    let id = UUID()
+    let url: URL
 }
