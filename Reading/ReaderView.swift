@@ -407,7 +407,7 @@ private struct BookSearchView: View {
                                 ForEach(group.items) { result in
                                     Button {
                                         dismiss()
-                                        engine.openSearch(path: result.chapterPath, offset: result.offset)
+                                        engine.openSearch(path: result.chapterPath, offset: result.offset, length: result.match.count)
                                     } label: {
                                         Text(attributed(result))
                                             .multilineTextAlignment(.leading)
