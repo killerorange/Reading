@@ -62,6 +62,8 @@ private struct ShelfView: View {
 
     var body: some View {
         NavigationStack {
+            VStack(spacing: 0) {
+            PageHeader(title: "书架") { showImporter = true }
             Group {
                 if store.books.isEmpty {
                     emptyState
@@ -104,11 +106,9 @@ private struct ShelfView: View {
                     .glassEffect(.regular, in: .rect(cornerRadius: 20))
                 }
             }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top) {
-                PageHeader(title: "书架") { showImporter = true }
-            }
             .sheet(item: $bookToEdit) { book in
                 EditBookView(book: book)
             }
@@ -170,6 +170,7 @@ private struct ShelfView: View {
             .padding(.vertical, 14)
             .glassEffect(.regular.interactive(), in: .capsule)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(32)
     }
 }
@@ -264,7 +265,8 @@ private struct NotesTabView: View {
             NotesListView(bookInfo: { key in
                 guard let book = store.books.first(where: { $0.id.uuidString == key }) else { return nil }
                 let cover = store.coverURL(book).flatMap { UIImage(contentsOfFile: $0.path) }
-                return (title: book.title, cover: cover)
+                return NotesBookInfo(title: book.title, cover: cover,
+                                     progress: book.progressFraction)
             }) { location in
                 if let book = store.books.first(where: { $0.id.uuidString == location.bookKey }) {
                     jumpRequest = JumpRequest(book: book, location: location)
@@ -457,7 +459,7 @@ private struct SettingsView: View {
                     LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
                 Section("关于") {
-                    LabeledContent("版本", value: "0.4.0（注释/高亮/笔记/统计）")
+                    LabeledContent("版本", value: "0.4.1（第四轮修复）")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
