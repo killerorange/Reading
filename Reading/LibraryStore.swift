@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import UIKit
 
 @MainActor
 final class LibraryStore: ObservableObject {
@@ -8,6 +9,20 @@ final class LibraryStore: ObservableObject {
     @Published private(set) var isImporting = false
 
     private let fm = FileManager.default
+
+    /// 阅读中的进度先记在这里，不发布、不落盘；退出阅读页或 App 转后台时写一次。
+    /// 翻页位置本身由 BookStore 每页即时保存，这里只影响书架显示。
+    private var pendingProgress: PendingProgress?
+    private var resignWatch: AnyCancellable?
+
+    private struct PendingProgress {
+        let bookID: UUID
+        var spineIndex: Int
+        var page: Int
+        var pageCount: Int
+        var lastReadAt: Date
+        var finishedAt: Date?   // 期间到过末页就记下，往回翻也不丢
+    }
 
     var documentsURL: URL {
         fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -19,6 +34,9 @@ final class LibraryStore: ObservableObject {
 
     init() {
         load()
+        resignWatch = NotificationCenter.default
+            .publisher(for: UIApplication.willResignActiveNotification)
+            .sink { [weak self] _ in self?.flushProgress() }
     }
 
     func bookDirectory(_ book: Book) -> URL {
@@ -118,14 +136,31 @@ final class LibraryStore: ObservableObject {
     }
 
     func updateProgress(bookID: UUID, spineIndex: Int, page: Int, pageCount: Int) {
-        guard let index = books.firstIndex(where: { $0.id == bookID }) else { return }
-        books[index].spineIndex = spineIndex
-        books[index].page = page
-        books[index].pageCount = max(1, pageCount)
-        books[index].lastReadAt = Date()
-        if books[index].finishedAt == nil, books[index].isAtEnd {
-            books[index].finishedAt = Date()
-        }
+        guard var probe = book(withID: bookID) else { return }
+        if pendingProgress?.bookID != bookID { flushProgress() }
+        var pending = PendingProgress(bookID: bookID, spineIndex: spineIndex, page: page,
+                                      pageCount: max(1, pageCount), lastReadAt: Date(),
+                                      finishedAt: pendingProgress?.finishedAt)
+        probe.spineIndex = pending.spineIndex
+        probe.page = pending.page
+        probe.pageCount = pending.pageCount
+        probe.lastReadAt = pending.lastReadAt
+        if probe.isAtEnd, pending.finishedAt == nil { pending.finishedAt = Date() }
+        pendingProgress = pending
+    }
+
+    /// 把暂存的进度写进书架并落盘。没有暂存时什么也不做。
+    func flushProgress() {
+        guard let pending = pendingProgress else { return }
+        pendingProgress = nil
+        guard let index = books.firstIndex(where: { $0.id == pending.bookID }) else { return }
+        var book = books[index]
+        book.spineIndex = pending.spineIndex
+        book.page = pending.page
+        book.pageCount = pending.pageCount
+        book.lastReadAt = pending.lastReadAt
+        if book.finishedAt == nil { book.finishedAt = pending.finishedAt }
+        books[index] = book     // 整本一次赋值，只发布一次
         save()
     }
 
