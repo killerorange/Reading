@@ -22,6 +22,12 @@
 		AA0000000000000000000093 /* ReaderSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000046 /* ReaderSchemeHandler.swift */; };
 		AA0000000000000000000094 /* EPUBModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000047 /* EPUBModels.swift */; };
 		AA0000000000000000000095 /* BookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000048 /* BookStore.swift */; };
+		AA0000000000000000000111 /* Annotations.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000101 /* Annotations.swift */; };
+		AA0000000000000000000112 /* NotesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000102 /* NotesListView.swift */; };
+		AA0000000000000000000113 /* ReaderMarksScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000103 /* ReaderMarksScript.swift */; };
+		AA0000000000000000000114 /* ReaderOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000104 /* ReaderOverlay.swift */; };
+		AA0000000000000000000115 /* ReaderEngine+Marks.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000105 /* ReaderEngine+Marks.swift */; };
+		AA0000000000000000000116 /* ReadingStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000106 /* ReadingStats.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,6 +48,12 @@
 		AA0000000000000000000046 /* ReaderSchemeHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderSchemeHandler.swift; sourceTree = "<group>"; };
 		AA0000000000000000000047 /* EPUBModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBModels.swift; sourceTree = "<group>"; };
 		AA0000000000000000000048 /* BookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookStore.swift; sourceTree = "<group>"; };
+		AA0000000000000000000101 /* Annotations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Annotations.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000102 /* NotesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NotesListView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000103 /* ReaderMarksScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderMarksScript.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000104 /* ReaderOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderOverlay.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000105 /* ReaderEngine+Marks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReaderEngine+Marks.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000106 /* ReadingStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReadingStats.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -78,6 +90,12 @@
 				AA0000000000000000000037 /* LibraryStore.swift */,
 				AA0000000000000000000038 /* ReaderView.swift */,
 				AA0000000000000000000048 /* BookStore.swift */,
+				AA0000000000000000000106 /* ReadingStats.swift */,
+				AA0000000000000000000105 /* ReaderEngine+Marks.swift */,
+				AA0000000000000000000104 /* ReaderOverlay.swift */,
+				AA0000000000000000000103 /* ReaderMarksScript.swift */,
+				AA0000000000000000000102 /* NotesListView.swift */,
+				AA0000000000000000000101 /* Annotations.swift */,
 				AA0000000000000000000047 /* EPUBModels.swift */,
 				AA0000000000000000000046 /* ReaderSchemeHandler.swift */,
 				AA0000000000000000000045 /* ReaderScript.swift */,
@@ -174,6 +192,12 @@
 				AA0000000000000000000017 /* LibraryStore.swift in Sources */,
 				AA0000000000000000000018 /* ReaderView.swift in Sources */,
 				AA0000000000000000000095 /* BookStore.swift in Sources */,
+				AA0000000000000000000116 /* ReadingStats.swift in Sources */,
+				AA0000000000000000000115 /* ReaderEngine+Marks.swift in Sources */,
+				AA0000000000000000000114 /* ReaderOverlay.swift in Sources */,
+				AA0000000000000000000113 /* ReaderMarksScript.swift in Sources */,
+				AA0000000000000000000112 /* NotesListView.swift in Sources */,
+				AA0000000000000000000111 /* Annotations.swift in Sources */,
 				AA0000000000000000000094 /* EPUBModels.swift in Sources */,
 				AA0000000000000000000093 /* ReaderSchemeHandler.swift in Sources */,
 				AA0000000000000000000092 /* ReaderScript.swift in Sources */,
@@ -219,7 +243,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -245,7 +269,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.3.0;
+				MARKETING_VERSION = 0.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
