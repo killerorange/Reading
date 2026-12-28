@@ -560,7 +560,7 @@ private struct SettingsView: View {
                     LabeledContent("整体缩放", value: "阅读页主题面板")
                 }
                 Section("关于") {
-                    LabeledContent("版本", value: "0.6.1（图集画廊）")
+                    LabeledContent("版本", value: "0.6.2（图集画廊、看图）")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
