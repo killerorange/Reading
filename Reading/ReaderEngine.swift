@@ -253,6 +253,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
             // 期间用户改选了别的章节，就丢弃这次结果
             if let waiting = self.waiting, waiting.page !== page { return }
             if self.waiting == nil, page !== self.current { return }
+            if case .offset(let o) = target { page.offset = o }
             if case .success(let value) = result { self.store(value, in: page, keepOffset: target.keepsOffset) }
             self.present(page)
         }
@@ -417,7 +418,24 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
 
     /// 缩放、深色或尺寸变化：预加载页作废，当前页原地重排
     /// 编辑写回后重排当前章（邻章预加载一并失效）
-    func reloadChapter() { if started { invalidate() } }
+    /// 必须让 WebView 重新读文件：只重排的话，页面里还是改之前的 DOM
+    func reloadChapter() {
+        guard started, let current, current.spine >= 0 else { return }
+        revision += 1
+        preloadTask?.cancel()
+        dismissOverlay()
+        for page in pages where page !== current && page !== waiting?.page {
+            page.spine = -1
+            page.token += 1
+        }
+        if snapshot == nil, let view = current.webView.snapshotView(afterScreenUpdates: false) {
+            view.frame = current.webView.frame
+            container.addSubview(view)
+            snapshot = view
+        }
+        current.offset = offset
+        load(current, current.spine, .offset(offset))
+    }
 
     private func invalidate() {
         revision += 1
