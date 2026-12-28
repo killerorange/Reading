@@ -57,6 +57,8 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var showBars = false
     @Published var draft: NoteDraft?
     @Published var imagePreview: ImagePreview?
+    @Published var editDraft: NoteDraft?
+    @Published var editMessage: String?
 
     struct ImagePreview: Identifiable {
         let id = UUID()
@@ -414,6 +416,9 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     }
 
     /// 缩放、深色或尺寸变化：预加载页作废，当前页原地重排
+    /// 编辑写回后重排当前章（邻章预加载一并失效）
+    func reloadChapter() { if started { invalidate() } }
+
     private func invalidate() {
         revision += 1
         preloadTask?.cancel()
