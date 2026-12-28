@@ -438,6 +438,7 @@ private struct NotesTabView: View {
 
 /// 阅读统计：日/周/月/年/全部分区，数据来自 ReadingStats。
 private struct StatsView: View {
+    @EnvironmentObject private var store: LibraryStore
     @ObservedObject private var stats = ReadingStats.shared
     @State private var range: StatsRange = .week
     private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
@@ -445,7 +446,13 @@ private struct StatsView: View {
 
     private var interval: DateInterval { stats.interval(range) }
     private var total: Int { stats.total(in: interval) }
-    private var ranking: [BookReading] { stats.ranking(in: interval) }
+    private var ranking: [BookReading] {
+        // 书名以书架现名为准，改名后统计同步
+        stats.ranking(in: interval).map { item in
+            guard let book = store.books.first(where: { $0.id.uuidString == item.bookKey }) else { return item }
+            return BookReading(bookKey: item.bookKey, title: book.title, seconds: item.seconds)
+        }
+    }
 
     /// 柱状图数据：日/周/月按天，年按月，全部按年。
     private var bars: [(label: String, seconds: Int)] {
