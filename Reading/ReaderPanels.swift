@@ -44,6 +44,7 @@ struct ThemePanel: View {
 /// 「更多」子目录：功能格子，后续新功能往这里加
 struct MorePanel: View {
     let openSearch: () -> Void
+    let openTypography: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -57,6 +58,17 @@ struct MorePanel: View {
                             .background(Color(.secondarySystemBackground), in: Circle())
                             .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
                         Text("全文搜索").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                Button(action: openTypography) {
+                    VStack(spacing: 8) {
+                        Image(systemName: "textformat")
+                            .font(.system(size: 22))
+                            .frame(width: 56, height: 56)
+                            .background(Color(.secondarySystemBackground), in: Circle())
+                            .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+                        Text("排版").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .buttonStyle(.plain)
