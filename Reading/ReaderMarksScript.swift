@@ -124,14 +124,29 @@ function uncovered(s, e, covered) {
   return parts;
 }
 
+// 字体的选区框常比行距高，上下两行会压在一起：在重叠处从中间分开
+function separateLines(rects) {
+  rects.sort((a, b) => a.y - b.y);
+  for (let i = 0; i < rects.length; i++) {
+    const a = rects[i];
+    for (let j = i + 1; j < rects.length && rects[j].y < a.y + a.h; j++) {
+      const b = rects[j];
+      const otherLine = b.y - a.y > Math.min(a.h, b.h) / 2;
+      if (!otherLine || b.x >= a.x + a.w || a.x >= b.x + b.w) continue;
+      const middle = (b.y + a.y + a.h) / 2;
+      b.h = b.y + b.h - middle;
+      b.y = middle;
+      a.h = middle - a.y;
+    }
+  }
+}
+
 function draw(list, dark) {
   const old = document.getElementById('reader-marks');
   if (old) old.remove();
   drawn = [];
   if (!list || !list.length) return;
-  const layer = box('left:0;top:0;width:0;height:0;');
-  layer.id = 'reader-marks';
-  const covered = [];
+  const covered = [], pieces = [];
   // 新的在上：同一处文字只画最后一次选的样式
   for (let n = list.length - 1; n >= 0; n--) {
     const m = list[n], at = resolve(m.anchor);
@@ -139,12 +154,26 @@ function draw(list, dark) {
     const rects = uncovered(at.s, at.e, covered).flatMap(([a, b]) => rectsFor(a, b));
     covered.push([at.s, at.e]);
     drawn.push({ id: m.id, s: at.s, e: at.e, rects });
-    for (const r of rects) {
-      const look = m.underline
-        ? `box-sizing:border-box;border-bottom:2px solid rgb(${m.rgb});`
-        : `background:rgba(${m.rgb},${dark ? 0.32 : 0.38});border-radius:2px;` + (dark ? '' : 'mix-blend-mode:multiply;');
-      layer.appendChild(box(`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;` + look));
+    for (const r of rects) pieces.push({ ...r, rgb: m.rgb, underline: m.underline });
+  }
+  separateLines(pieces);
+
+  const layer = box('left:0;top:0;width:0;height:0;');
+  layer.id = 'reader-marks';
+  // 同色的块放进一组，组内画实色，透明度只加在组上：无论怎么重叠，深浅都一样
+  const groups = new Map();
+  for (const r of pieces) {
+    const key = (r.underline ? 'u' : 'h') + r.rgb;
+    let group = groups.get(key);
+    if (!group) {
+      group = box('left:0;top:0;width:0;height:0;' +
+        (r.underline ? '' : `opacity:${dark ? 0.32 : 0.38};` + (dark ? '' : 'mix-blend-mode:multiply;')));
+      groups.set(key, group);
+      layer.appendChild(group);
     }
+    const look = r.underline ? `box-sizing:border-box;border-bottom:2px solid rgb(${r.rgb});`
+                             : `background:rgb(${r.rgb});border-radius:2px;`;
+    group.appendChild(box(`left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;` + look));
   }
   document.documentElement.appendChild(layer);
 }
