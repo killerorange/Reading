@@ -51,7 +51,7 @@ final class ReaderSchemeHandler: NSObject, WKURLSchemeHandler {
         guard let data = Self.load(file, patch: isPage || ext == "css") else { return fail(task) }
 
         var headers = ["Content-Type": mime, "Content-Length": "\(data.count)",
-                       "Access-Control-Allow-Origin": "*"]
+                       "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store"]
         if isPage || ext == "css" { headers["Content-Type"] = mime + "; charset=utf-8" }
         guard let response = HTTPURLResponse(url: url, statusCode: 200,
                                              httpVersion: "HTTP/1.1", headerFields: headers) else {
@@ -63,7 +63,11 @@ final class ReaderSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 
     private static func load(_ file: URL, patch: Bool) -> Data? {
-        let key = file.path as NSString
+        // 键里带修改时间和大小：编辑、查找替换、还原之后自动读新内容
+        let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
+        let modified = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        let size = (attributes?[.size] as? NSNumber)?.intValue ?? 0
+        let key = "\(file.path)|\(modified)|\(size)" as NSString
         if let cached = cache.object(forKey: key) { return cached as Data }
         guard var data = try? Data(contentsOf: file) else { return nil }
         // WebKit 会丢弃未知属性 duokan-bleed，改写成 CSS 自定义属性后 JS 才读得到。
