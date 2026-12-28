@@ -13,7 +13,9 @@ struct ReaderView: View {
     @State private var engine: ReaderEngine?
     @State private var errorText: String?
     @AppStorage("epub.zoom") private var zoom = 1.0
-    @AppStorage("epub.dark") private var dark = false
+    @AppStorage("app.appearance") private var appearance = "system"
+    @Environment(\.colorScheme) private var colorScheme
+    private var dark: Bool { colorScheme == .dark }
 
     init(url: URL, progressKey: String? = nil, jump: NoteLocation? = nil,
          onProgress: ((_ spineIndex: Int, _ spineCount: Int, _ page: Int, _ pageCount: Int) -> Void)? = nil) {
@@ -27,7 +29,7 @@ struct ReaderView: View {
         ZStack {
             (dark ? Color(white: 0.08) : Color.white).ignoresSafeArea()
             if let engine {
-                ReaderContent(engine: engine, zoom: $zoom, dark: $dark, close: { dismiss() })
+                ReaderContent(engine: engine, zoom: $zoom, dark: dark, toggleDark: { appearance = dark ? "light" : "dark" }, close: { dismiss() })
             } else if let errorText {
                 VStack(spacing: 16) {
                     Text(errorText).multilineTextAlignment(.center)
@@ -43,7 +45,7 @@ struct ReaderView: View {
         .onDisappear { engine?.session.stop() }
         .toolbar(.hidden, for: .tabBar)
         .toolbar(.hidden, for: .navigationBar)
-        .preferredColorScheme(dark ? .dark : .light)
+        
         .task {
             guard engine == nil else { return }
             let source = url
@@ -66,7 +68,8 @@ struct ReaderView: View {
 private struct ReaderContent: View {
     @ObservedObject var engine: ReaderEngine
     @Binding var zoom: Double
-    @Binding var dark: Bool
+    let dark: Bool
+    let toggleDark: () -> Void
     let close: () -> Void
 
     @State private var showTOC = false
@@ -100,7 +103,7 @@ private struct ReaderContent: View {
                     Spacer()
                     HStack {
                         barButton("目录", "list.bullet") { showTOC = true }
-                        barButton("深色", dark ? "sun.max" : "moon") { dark.toggle() }
+                        barButton("深色", dark ? "sun.max" : "moon") { toggleDark() }
                         barButton("主题", "textformat.size") { showTheme = true }
                         barButton("更多", "ellipsis.circle") { showMore = true }
                     }
@@ -356,7 +359,7 @@ private struct MorePanel: View {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 22))
                             .frame(width: 56, height: 56)
-                            .background(Color.white, in: Circle())
+                            .background(Color(.secondarySystemBackground), in: Circle())
                             .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
                         Text("全文搜索").font(.caption).foregroundStyle(.secondary)
                     }
@@ -367,7 +370,7 @@ private struct MorePanel: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(white: 0.96))
+        .background(Color(.systemGroupedBackground))
     }
 }
 
@@ -413,7 +416,7 @@ private struct BookSearchView: View {
                                             .multilineTextAlignment(.leading)
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                             .padding(14)
-                                            .background(Color.white, in: RoundedRectangle(cornerRadius: 14))
+                                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -423,7 +426,7 @@ private struct BookSearchView: View {
                     }
                 }
             }
-            .background(Color(white: 0.96))
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("全文搜索")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
