@@ -27,6 +27,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         case fragment(String)
         case offset(Int)
         case restore(ReadingPosition)
+        case mark(TextAnchor)
 
         var js: [String: Any] {
             switch self {
@@ -35,6 +36,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
             case .fragment(let id): return ["type": "fragment", "id": id]
             case .offset(let o): return ["type": "offset", "offset": o]
             case .restore(let p): return ["type": "restore", "page": p.page, "count": p.pageCount, "offset": p.offset]
+            case .mark(let anchor): return ["type": "mark", "anchor": anchor.js]
             }
         }
 
@@ -50,9 +52,8 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     let book: EPUBBook
     let container = ReaderContainerView()
 
-    var onProgress: ((Int, Int, Int) -> Void)?
     @Published var showBars = false
-    @Published var note: String?
+    @Published var draft: NoteDraft?
     @Published private(set) var loading = false
     @Published private(set) var spineIndex = 0
     @Published private(set) var page = 0
@@ -61,7 +62,17 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     private(set) var zoom: Double
     private(set) var dark: Bool
 
-    private let progressKey: String
+    let progressKey: String
+    let overlay = ReaderOverlayView(frame: .zero)
+    let session: ReadingSession
+    /// 进度变化回调（书架显示百分比等）
+    var onProgress: ((_ spineIndex: Int, _ spineCount: Int, _ page: Int, _ pageCount: Int) -> Void)?
+    var selecting = false
+    var selectionBusy = false
+    var pendingSelection: (body: String, arguments: [String: Any], finish: Bool)?
+    var selectedText = ""
+    private var storeWatch: AnyCancellable?
+    private var jumpTarget: (spine: Int, anchor: TextAnchor)?
     private let schemeHandler: ReaderSchemeHandler
     private let world = WKContentWorld.defaultClient
     private let spineByPath: [String: Int]
@@ -79,7 +90,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     private var preloadTask: Task<Void, Never>?
     private let restored: ReadingPosition?
 
-    init(book: EPUBBook, progressKey: String? = nil, zoom: Double, dark: Bool) {
+    init(book: EPUBBook, progressKey: String? = nil, jump: NoteLocation? = nil, zoom: Double, dark: Bool) {
         self.book = book
         self.progressKey = progressKey ?? book.key
         self.zoom = zoom
@@ -93,16 +104,36 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         } else {
             restored = nil
         }
+        session = ReadingSession(bookKey: progressKey ?? book.key, title: book.title)
+        if let jump, let index = map[jump.chapterPath]
+            ?? (book.spine.indices.contains(jump.spineIndex) ? jump.spineIndex : nil) {
+            jumpTarget = (index, jump.anchor)
+        }
         super.init()
 
         spineIndex = restored?.spineIndex ?? 0
         offset = restored?.offset ?? 0
+        if let jumpTarget { spineIndex = jumpTarget.spine }
         container.backgroundColor = backgroundColor
         container.onResize = { [weak self] in self?.sizeChanged() }
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
         tap.delegate = self
         container.addGestureRecognizer(tap)
+        let press = UILongPressGestureRecognizer(target: self, action: #selector(longPressed(_:)))
+        press.minimumPressDuration = 0.4
+        press.delegate = self
+        container.addGestureRecognizer(press)
+        tap.require(toFail: press)
+        overlay.frame = container.bounds
+        container.addSubview(overlay)
+        overlay.onDragHandle = { [weak self] isStart, point, ended in
+            self?.dragHandle(isStart: isStart, to: point, ended: ended)
+        }
+        AnnotationStore.shared.saveCover(book.coverURL, bookKey: self.progressKey)
+        storeWatch = AnnotationStore.shared.$books.dropFirst().sink { [weak self] books in
+            self?.pushMarks(books)
+        }
         for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
             let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
             swipe.direction = direction
@@ -132,6 +163,9 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         configuration.userContentController.addUserScript(WKUserScript(
             source: ReaderScript.source, injectionTime: .atDocumentStart,
+            forMainFrameOnly: true, in: .defaultClient))
+        configuration.userContentController.addUserScript(WKUserScript(
+            source: ReaderMarksScript.source, injectionTime: .atDocumentStart,
             forMainFrameOnly: true, in: .defaultClient))
         let webView = WKWebView(frame: container.bounds, configuration: configuration)
         webView.navigationDelegate = self
@@ -215,6 +249,9 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         waiting = nil
         stopSpinner()
         removeSnapshot()
+        dismissOverlay()
+        container.bringSubviewToFront(overlay)
+        pushMarks(to: page)
 
         spineIndex = page.spine
         offset = page.offset
@@ -241,7 +278,8 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         pageCount = shown.count
         BookStore.save(ReadingPosition(spineIndex: shown.spine, page: shown.page,
                                        pageCount: shown.count, offset: offset), for: progressKey)
-        onProgress?(shown.spine, shown.page, shown.count)
+        session.activity()
+        onProgress?(shown.spine, book.spine.count, shown.page, shown.count)
     }
 
     // MARK: - 预加载
@@ -290,6 +328,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
             "fullscreen": book.spine[page.spine].properties.contains("duokan-page-fullscreen"),
             "fontBase": "\(ReaderSchemeHandler.scheme)://book/\(ReaderSchemeHandler.fontPrefix)",
             "target": page.target.js,
+            "marks": marksJS(for: book.spine[page.spine].path),
         ]
     }
 
@@ -325,6 +364,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
             } else if page === self.current {
                 self.stopSpinner()
                 self.removeSnapshot()
+                self.pushMarks(to: page)
                 self.offset = page.offset
                 self.publish(page)
                 self.schedulePreload()
@@ -345,7 +385,11 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
             invalidate()
         } else {
             started = true
-            show(spineIndex, restored.map { Target.restore($0) } ?? .start)
+            if let jumpTarget {
+                show(jumpTarget.spine, .mark(jumpTarget.anchor))
+            } else {
+                show(spineIndex, restored.map { Target.restore($0) } ?? .start)
+            }
         }
     }
 
@@ -353,6 +397,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     private func invalidate() {
         revision += 1
         preloadTask?.cancel()
+        dismissOverlay()
         for page in pages where page !== current && page !== waiting?.page {
             page.spine = -1
             page.token += 1
@@ -470,6 +515,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
 
     private func turn(to newPage: Int) {
         guard let current else { return }
+        dismissOverlay()
         turning = true
         let token = current.token
         current.webView.evaluateJavaScript("window.__reader.goto(\(newPage))", in: nil, in: world) { [weak self] result in
@@ -489,6 +535,8 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     func open(path: String, fragment: String?) {
         guard let index = spineByPath[path] else { return }
         showBars = false
+        dismissOverlay()
+        session.activity()
         queuedTurn = 0
         show(index, fragment.map { Target.fragment($0) } ?? .start)
     }
@@ -496,47 +544,87 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
     // MARK: - 手势
 
     @objc private func tapped(_ gesture: UITapGestureRecognizer) {
+        session.activity()
+        if overlay.hasContent { clearSelection(); return }
         if showBars { showBars = false; return }
-        guard let current else { return }
+        guard current != nil else { return }
         let point = gesture.location(in: container)
         if waiting != nil || turning {
-            zoneTap(point.x)     // 忙的时候不查链接，直接按区域处理
-            return
-        }
-        current.webView.callAsyncJavaScript("return window.__reader.hit(x, y);",
-                                            arguments: ["x": Double(point.x), "y": Double(point.y)],
-                                            in: nil, in: world) { [weak self] result in
-            guard let self else { return }
-            let info = (try? result.get()) as? [String: Any]
-            switch info?["kind"] as? String {
-            case "note":
-                self.note = info?["text"] as? String
-            case "link":
-                if let href = info?["href"] as? String, let url = URL(string: href),
-                   url.scheme == ReaderSchemeHandler.scheme {
-                    self.open(path: String(url.path.drop(while: { $0 == "/" })),
-                              fragment: url.fragment?.removingPercentEncoding)
-                }
-            default:
-                self.zoneTap(point.x)
-            }
+            zoneTap(point.x)     // 忙的时候不查内容，直接按区域处理
+        } else {
+            contentTap(at: point)
         }
     }
 
-    private func zoneTap(_ x: CGFloat) {
+    func zoneTap(_ x: CGFloat) {
         let ratio = x / max(1, container.bounds.width)
         if ratio < 0.3 { previousPage() }
         else if ratio > 0.7 { nextPage() }
         else { showBars = true }
     }
 
+    func follow(_ href: String) {
+        guard let url = URL(string: href), url.scheme == ReaderSchemeHandler.scheme else { return }
+        open(path: String(url.path.drop(while: { $0 == "/" })), fragment: url.fragment?.removingPercentEncoding)
+    }
+
     @objc private func swiped(_ gesture: UISwipeGestureRecognizer) {
+        session.activity()
+        if selecting { return }
         showBars = false
+        dismissOverlay()
         if gesture.direction == .left { nextPage() } else { previousPage() }
+    }
+
+    // MARK: - 页面脚本与高亮
+
+    var canSelect: Bool { !showBars && !turning && waiting == nil && current?.ready == true }
+    var currentSpine: Int? { current?.spine }
+
+    /// 在当前页执行脚本
+    func script(_ body: String, _ arguments: [String: Any] = [:], done: @escaping @MainActor ([String: Any]?) -> Void) {
+        guard let current, current.ready else { return done(nil) }
+        current.webView.callAsyncJavaScript(body, arguments: arguments, in: nil, in: world) { result in
+            done((try? result.get()) as? [String: Any])
+        }
+    }
+
+    private func dismissOverlay() {
+        selecting = false
+        pendingSelection = nil
+        overlay.dismiss()
+    }
+
+    private func pushMarks(to page: ReaderPage, books: [String: BookAnnotations]? = nil) {
+        guard page.ready, book.spine.indices.contains(page.spine) else { return }
+        page.webView.callAsyncJavaScript("window.__marks.draw(marks, dark);",
+                                         arguments: ["marks": marksJS(for: book.spine[page.spine].path, books: books),
+                                                     "dark": dark],
+                                         in: nil, in: world) { _ in }
+    }
+
+    private func pushMarks(_ books: [String: BookAnnotations]) {
+        pages.forEach { pushMarks(to: $0, books: books) }
+    }
+
+    func chapterTitle(_ spine: Int) -> String {
+        var title = ""
+        for entry in book.toc {
+            guard let index = spineByPath[entry.path], index <= spine else { continue }
+            // 同一文件含多个小节时取第一个
+            if index == spine { return entry.title }
+            title = entry.title
+        }
+        return title
     }
 }
 
 extension ReaderEngine: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // 菜单、手柄、气泡上的触摸不算翻页
+        !(touch.view?.isDescendant(of: overlay) ?? false)
+    }
+
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }
