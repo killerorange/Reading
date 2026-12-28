@@ -33,7 +33,9 @@ final class ReadingStats: ObservableObject {
     /// 某天至少读这么久才算“阅读天”
     static let minimumDaySeconds = 60.0
 
+    /// 界面读这份；只在落盘时更新，避免每次点按都让统计页、笔记页重算
     @Published private(set) var data = Storage()
+    private var working = Storage()     // 计时实时写这份
     private let file: URL
     private var lastSaved = Date.distantPast
 
@@ -50,6 +52,7 @@ final class ReadingStats: ObservableObject {
         file = folder.appendingPathComponent("reading-stats.json")
         if let raw = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode(Storage.self, from: raw) {
             data = saved
+            working = saved
         }
     }
 
@@ -58,7 +61,7 @@ final class ReadingStats: ObservableObject {
     /// 按实际发生时间记录；跨午夜的一段在 0 点拆开。
     func add(bookKey: String, title: String, from start: Date, to end: Date) {
         guard end > start else { return }
-        var updated = data
+        var updated = working
         updated.titles[bookKey] = title
         var cursor = start
         while cursor < end {
@@ -68,13 +71,14 @@ final class ReadingStats: ObservableObject {
             updated.days[key(cursor), default: [:]][bookKey, default: 0] += stop.timeIntervalSince(cursor)
             cursor = stop
         }
-        data = updated
+        working = updated
         if Date().timeIntervalSince(lastSaved) > 20 { save() }
     }
 
     func save() {
         lastSaved = Date()
-        try? JSONEncoder().encode(data).write(to: file, options: .atomic)
+        data = working
+        try? JSONEncoder().encode(working).write(to: file, options: .atomic)
     }
 
     // MARK: - 读取
@@ -178,75 +182,5 @@ final class ReadingStats: ObservableObject {
         let parts = key.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-    }
-}
-
-/// 一本书的计时。阅读页可见且 App 活跃时计时；5 分钟无操作视为挂机。
-@MainActor
-final class ReadingSession: NSObject {
-    static let idleLimit: TimeInterval = 5 * 60
-
-    private let bookKey: String
-    private let title: String
-    private var visible = false
-    private var segmentStart: Date?
-    private var lastActivity = Date()
-    private var ticker: Task<Void, Never>?
-
-    init(bookKey: String, title: String) {
-        self.bookKey = bookKey
-        self.title = title
-        super.init()
-        let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(resume),
-                           name: UIApplication.didBecomeActiveNotification, object: nil)
-        center.addObserver(self, selector: #selector(pause),
-                           name: UIApplication.willResignActiveNotification, object: nil)
-    }
-
-    func start() {
-        visible = true
-        resume()
-    }
-
-    func stop() {
-        pause()
-        visible = false
-    }
-
-    /// 翻页、点按、选字、输入时调用
-    func activity() {
-        flush()     // 先按旧的操作时间结算，挂机部分丢弃
-        lastActivity = Date()
-        if segmentStart != nil { segmentStart = lastActivity }
-    }
-
-    @objc private func resume() {
-        guard visible, segmentStart == nil else { return }
-        lastActivity = Date()
-        segmentStart = lastActivity
-        ticker = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
-                guard !Task.isCancelled else { return }
-                self?.flush()
-            }
-        }
-    }
-
-    @objc private func pause() {
-        flush()
-        ReadingStats.shared.save()
-        segmentStart = nil
-        ticker?.cancel()
-        ticker = nil
-    }
-
-    private func flush() {
-        guard let start = segmentStart else { return }
-        let now = Date()
-        let end = min(now, lastActivity.addingTimeInterval(Self.idleLimit))
-        if end > start { ReadingStats.shared.add(bookKey: bookKey, title: title, from: start, to: end) }
-        segmentStart = now
     }
 }
