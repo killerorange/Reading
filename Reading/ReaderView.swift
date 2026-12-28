@@ -1,16 +1,27 @@
 import SwiftUI
 
-/// 阅读页入口。用法：.fullScreenCover(item:) { ReaderView(url: $0) }
+/// 阅读页入口。用法：.fullScreenCover(item:) { ReaderView(url:progressKey:) }
 struct ReaderView: View {
-    let book: Book
-    @EnvironmentObject private var store: LibraryStore
+    let url: URL
+    /// 进度存储键。传书籍 UUID 字符串；不传则用文件名+大小。
+    var progressKey: String? = nil
+    /// 从笔记列表打开时传入
+    var jump: NoteLocation? = nil
+    var onProgress: ((_ spineIndex: Int, _ spineCount: Int, _ page: Int, _ pageCount: Int) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var engine: ReaderEngine?
     @State private var errorText: String?
-    @State private var opening = false
     @AppStorage("epub.zoom") private var zoom = 1.0
     @AppStorage("epub.dark") private var dark = false
+
+    init(url: URL, progressKey: String? = nil, jump: NoteLocation? = nil,
+         onProgress: ((_ spineIndex: Int, _ spineCount: Int, _ page: Int, _ pageCount: Int) -> Void)? = nil) {
+        self.url = url
+        self.progressKey = progressKey
+        self.jump = jump
+        self.onProgress = onProgress
+    }
 
     var body: some View {
         ZStack {
@@ -28,28 +39,26 @@ struct ReaderView: View {
             }
         }
         .persistentSystemOverlays(.hidden)
+        .onAppear { engine?.session.start() }
+        .onDisappear { engine?.session.stop() }
         .toolbar(.hidden, for: .tabBar)
         .toolbar(.hidden, for: .navigationBar)
         .preferredColorScheme(dark ? .dark : .light)
         .task {
-            guard engine == nil, !opening else { return }
-            opening = true
-            let source = store.extractedDirectory(book)
-            let key = book.id.uuidString
+            guard engine == nil else { return }
+            let source = url
             do {
-                let parsed = try await Task.detached(priority: .userInitiated) {
-                    try BookStore.open(source, key: key)
+                let book = try await Task.detached(priority: .userInitiated) {
+                    try BookStore.open(source)
                 }.value
-                let created = ReaderEngine(book: parsed, progressKey: key, zoom: zoom, dark: dark)
-                let bookID = book.id
-                created.onProgress = { [weak store] spine, page, count in
-                    store?.updateProgress(bookID: bookID, spineIndex: spine, page: page, pageCount: count)
-                }
+                guard !Task.isCancelled else { return }
+                let created = ReaderEngine(book: book, progressKey: progressKey, jump: jump, zoom: zoom, dark: dark)
+                created.onProgress = onProgress
+                created.session.start()
                 engine = created
             } catch {
                 errorText = error.localizedDescription
             }
-            opening = false
         }
     }
 }
@@ -113,11 +122,9 @@ private struct ReaderContent: View {
             ThemePanel(zoom: $zoom)
                 .presentationDetents([.height(210)])
         }
-        .alert("注释", isPresented: Binding(get: { engine.note != nil },
-                                           set: { if !$0 { engine.note = nil } })) {
-            Button("好", role: .cancel) {}
-        } message: {
-            Text(engine.note ?? "")
+        .sheet(item: $engine.draft) { draft in
+            NoteEditorView(quote: draft.quote, initial: draft.initial,
+                           onTyping: { engine.session.activity() }, onSave: draft.save)
         }
     }
 
