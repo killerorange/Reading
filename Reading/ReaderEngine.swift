@@ -563,7 +563,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         guard current != nil else { return }
         let point = gesture.location(in: container)
         if waiting != nil || turning {
-            zoneTap(point.x)     // 忙的时候不查内容，直接按区域处理
+            zoneTap(point)     // 忙的时候不查内容，直接按区域处理
         } else if let note = footnote(at: point) {
             overlay.showNote(note.text, from: note.rect, fontSize: max(12, (current?.bodyFont ?? 13) * 0.85))
         } else {
@@ -588,11 +588,25 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         publish(current)
     }
 
-    func zoneTap(_ x: CGFloat) {
-        let ratio = x / max(1, container.bounds.width)
-        if ratio < 0.3 { previousPage() }
-        else if ratio > 0.7 { nextPage() }
+    func zoneTap(_ point: CGPoint) {
+        let ratio = point.x / max(1, container.bounds.width)
+        if ratio < 0.3 { galleryOrTurn(-1, at: point) }
+        else if ratio > 0.7 { galleryOrTurn(1, at: point) }
         else { showBars = true }
+    }
+
+    /// 当前页有图集画廊时先切图，切不动（或没有画廊）才翻页
+    private func galleryOrTurn(_ dir: Int, at point: CGPoint) {
+        guard waiting == nil, !turning, current?.ready == true else {
+            if dir > 0 { nextPage() } else { previousPage() }
+            return
+        }
+        script("return window.__reader.galleryStep(dir, x, y);",
+               ["dir": dir, "x": Double(point.x), "y": Double(point.y)]) { [weak self] info in
+            guard let self else { return }
+            if (info?["moved"] as? Bool) == true { return }
+            if dir > 0 { self.nextPage() } else { self.previousPage() }
+        }
     }
 
     func follow(_ href: String) {
@@ -605,7 +619,7 @@ final class ReaderEngine: NSObject, ObservableObject, WKNavigationDelegate {
         if selecting { return }
         showBars = false
         dismissOverlay()
-        if gesture.direction == .left { nextPage() } else { previousPage() }
+        galleryOrTurn(gesture.direction == .left ? 1 : -1, at: gesture.location(in: container))
     }
 
     // MARK: - 页面脚本与高亮
