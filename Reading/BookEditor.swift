@@ -22,126 +22,343 @@ nonisolated enum BookEditor {
         FileManager.default.fileExists(atPath: backupRoot(for: extracted).path)
     }
 
-    private static func backup(_ file: URL, extracted: URL) {
-        let rel = file.path.replacingOccurrences(of: extracted.path + "/", with: "")
+    /// 目录下所有文件的相对路径。用 atPath 版枚举器直接拿相对路径：
+    /// URL 版在真机上返回 /private/var/…，和传入的 /var/… 对不上，字符串截取会得到错误路径。
+    private static func relativeFiles(_ root: URL) -> [String] {
+        guard let items = FileManager.default.enumerator(atPath: root.path) else { return [] }
+        return items.compactMap { $0 as? String }.filter { rel in
+            var isDirectory: ObjCBool = false
+            return FileManager.default.fileExists(atPath: root.appendingPathComponent(rel).path,
+                                                  isDirectory: &isDirectory) && !isDirectory.boolValue
+        }.sorted()
+    }
+
+    private static func backup(_ rel: String, extracted: URL) {
+        let fm = FileManager.default
         let dest = backupRoot(for: extracted).appendingPathComponent(rel)
-        guard !FileManager.default.fileExists(atPath: dest.path) else { return }
-        try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(),
-                                                 withIntermediateDirectories: true)
-        try? FileManager.default.copyItem(at: file, to: dest)
+        guard !fm.fileExists(atPath: dest.path) else { return }
+        try? fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.copyItem(at: extracted.appendingPathComponent(rel), to: dest)
     }
 
     @discardableResult
     static func restore(extracted: URL) -> Int {
+        let fm = FileManager.default
         let root = backupRoot(for: extracted)
-        guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else { return 0 }
-        var restored = 0
-        for case let file as URL in files where !file.hasDirectoryPath {
-            let rel = file.path.replacingOccurrences(of: root.path + "/", with: "")
-            let dest = extracted.appendingPathComponent(rel)
-            try? FileManager.default.removeItem(at: dest)
-            if (try? FileManager.default.copyItem(at: file, to: dest)) != nil { restored += 1 }
+        // 同一文件可能有两份备份（旧版本把路径写成了 privateOEBPS/…）。
+        // 按修改时间从新到旧覆盖，最后留下的是最早的原文。
+        let backups = relativeFiles(root).map { rel -> (source: URL, target: String, date: Date) in
+            let source = root.appendingPathComponent(rel)
+            var target = rel
+            if rel.hasPrefix("private"), !fm.fileExists(atPath: extracted.appendingPathComponent(rel).path) {
+                target = String(rel.dropFirst("private".count))
+            }
+            let date = (try? fm.attributesOfItem(atPath: source.path)[.modificationDate]) as? Date
+            return (source, target, date ?? .distantPast)
+        }.sorted { $0.date > $1.date }
+
+        var restored = Set<String>()
+        var failed = false
+        for item in backups {
+            let dest = extracted.appendingPathComponent(item.target)
+            guard fm.fileExists(atPath: dest.path) else { continue }
+            do {
+                try Data(contentsOf: item.source).write(to: dest, options: .atomic)
+                restored.insert(item.target)
+            } catch {
+                failed = true
+            }
         }
-        try? FileManager.default.removeItem(at: root)
-        return restored
+        if !failed { try? fm.removeItem(at: root) }
+        return restored.count
     }
 
-    // MARK: - 文本段扫描
+    // MARK: - 源码与正文的对应表
 
-    /// 把 XHTML 切成 (是否标签, 内容) 段；script/style 内容按标签处理不编辑
-    private static func segments(_ source: String) -> [(tag: Bool, text: String)] {
-        var result: [(Bool, String)] = []
-        var rest = Substring(source)
-        var inRaw = false
-        while let lt = rest.firstIndex(of: "<") {
-            if lt > rest.startIndex { result.append((inRaw, String(rest[..<lt]))) }
-            let tail = rest[lt...]
-            // 注释 / CDATA / 处理指令整段按标签处理
-            let terminators = [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")]
-            if let (open, close) = terminators.first(where: { tail.hasPrefix($0.0) }),
-               let end = tail.range(of: close) {
-                _ = open
-                result.append((true, String(tail[..<end.upperBound])))
-                rest = tail[end.upperBound...]
-                continue
-            }
-            // 普通标签：跳过属性引号内的 >
-            var index = tail.index(after: lt)
-            var quote: Character?
-            var gt: String.Index?
-            while index < tail.endIndex {
-                let ch = tail[index]
-                if let q = quote {
-                    if ch == q { quote = nil }
-                } else if ch == "\"" || ch == "'" {
-                    quote = ch
-                } else if ch == ">" {
-                    gt = index
-                    break
+    /// 把 XHTML 解成和阅读页 DOM 一致的正文（UTF-16），并记下每个字在源码里的范围。
+    /// 这样实体（&#x3000; &ldquo; 等）、换行和跨标签的选区都能定位。
+    nonisolated struct TextMap {
+        let source: [UInt16]
+        let text: [UInt16]
+        let starts: [Int]
+        let ends: [Int]
+        let runs: [Int]          // 所在文本段编号；script/style 里为 -1
+        let blankRuns: Set<Int>  // 只有空白的段（段落之间的缩进换行）
+
+        private static let entities: [String: UInt32] = [
+            "amp": 38, "lt": 60, "gt": 62, "quot": 34, "apos": 39, "nbsp": 160, "ensp": 8194, "emsp": 8195,
+            "thinsp": 8201, "ldquo": 8220, "rdquo": 8221, "lsquo": 8216, "rsquo": 8217, "mdash": 8212,
+            "ndash": 8211, "hellip": 8230, "middot": 183, "bull": 8226, "copy": 169, "reg": 174,
+            "trade": 8482, "times": 215, "laquo": 171, "raquo": 187, "deg": 176, "yen": 165,
+        ]
+
+        init(_ string: String) {
+            // 全用局部变量累积，最后一次性赋给属性
+            let source = Array(string.utf16)
+            let count = source.count
+            var text: [UInt16] = [], starts: [Int] = [], ends: [Int] = [], runs: [Int] = []
+            var blankRuns = Set<Int>()
+            var i = 0, run = 0
+            var runHasText = false, raw = false
+            var inBody = string.range(of: "<body", options: .caseInsensitive) == nil
+
+            func matches(_ word: String, at index: Int) -> Bool {
+                var j = index
+                for unit in word.utf16 {
+                    guard j < count else { return false }
+                    var c = source[j]
+                    if c >= 65, c <= 90 { c += 32 }
+                    if c != unit { return false }
+                    j += 1
                 }
-                index = tail.index(after: index)
+                return true
             }
-            guard let gt else {
-                result.append((true, String(tail)))
-                return result
+            func skip(past word: String, from index: Int) -> Int {
+                var j = index
+                while j < count, !matches(word, at: j) { j += 1 }
+                return min(count, j + word.utf16.count)
             }
-            let tag = String(tail[...gt])
-            result.append((true, tag))
-            let lower = tag.lowercased()
-            if lower.hasPrefix("<script") || lower.hasPrefix("<style") { inRaw = true }
-            if lower.hasPrefix("</script") || lower.hasPrefix("</style") { inRaw = false }
-            rest = tail[tail.index(after: gt)...]
+            func isTag(_ name: String, at index: Int) -> Bool {
+                guard matches(name, at: index) else { return false }
+                let next = index + name.utf16.count
+                guard next < count else { return true }
+                return [32, 9, 10, 13, 47, 62].contains(source[next])
+            }
+            func endRun() {
+                if !raw, !runHasText, !runs.isEmpty, runs[runs.count - 1] == run { blankRuns.insert(run) }
+                run += 1
+                runHasText = false
+            }
+            func append(_ scalar: UInt32, _ from: Int, _ to: Int) {
+                guard let value = Unicode.Scalar(scalar) else { return }
+                for unit in Character(value).utf16 {
+                    text.append(unit)
+                    starts.append(from)
+                    ends.append(to)
+                    runs.append(raw ? -1 : run)
+                }
+                if ![32, 9, 10, 13, 160, 0x3000].contains(scalar) { runHasText = true }
+            }
+
+            while i < count {
+                let c = source[i]
+                if c == 60 {   // <
+                    endRun()
+                    if matches("<!--", at: i) { i = skip(past: "-->", from: i + 4); continue }
+                    if matches("<![cdata[", at: i) { i = skip(past: "]]>", from: i + 9); continue }
+                    if matches("<?", at: i) { i = skip(past: "?>", from: i + 2); continue }
+                    var j = i + 1
+                    var quote: UInt16 = 0
+                    while j < count {
+                        let d = source[j]
+                        if quote != 0 { if d == quote { quote = 0 } }
+                        else if d == 34 || d == 39 { quote = d }
+                        else if d == 62 { break }
+                        j += 1
+                    }
+                    let selfClosing = j > 0 && j < count && source[j - 1] == 47
+                    if isTag("<body", at: i) { inBody = true }
+                    if isTag("</body", at: i) { inBody = false }
+                    if !selfClosing, isTag("<script", at: i) || isTag("<style", at: i) { raw = true }
+                    if isTag("</script", at: i) || isTag("</style", at: i) { raw = false }
+                    i = j + 1
+                    continue
+                }
+                if !inBody { i += 1; continue }
+                if c == 38 {   // &
+                    var j = i + 1
+                    while j < count, j - i <= 10, source[j] != 59, source[j] != 60, source[j] != 38 { j += 1 }
+                    if j < count, source[j] == 59 {
+                        let name = String(decoding: source[(i + 1)..<j], as: UTF16.self)
+                        var value = Self.entities[name]
+                        if name.hasPrefix("#x") || name.hasPrefix("#X") {
+                            value = UInt32(name.dropFirst(2), radix: 16)
+                        } else if name.hasPrefix("#") {
+                            value = UInt32(name.dropFirst())
+                        }
+                        if let value, Unicode.Scalar(value) != nil {
+                            append(value, i, j + 1)
+                            i = j + 1
+                            continue
+                        }
+                    }
+                }
+                if c == 13 {   // XML 解析器把 \r\n 和 \r 都变成 \n
+                    let next = (i + 1 < count && source[i + 1] == 10) ? i + 2 : i + 1
+                    append(10, i, next)
+                    i = next
+                    continue
+                }
+                if c >= 0xD800, c < 0xDC00, i + 1 < count {
+                    let scalar = 0x10000 + (UInt32(c - 0xD800) << 10) + UInt32(source[i + 1] &- 0xDC00)
+                    append(scalar, i, i + 2)
+                    i += 2
+                    continue
+                }
+                append(UInt32(c), i, i + 1)
+                i += 1
+            }
+            endRun()
+            self.source = source
+            self.text = text
+            self.starts = starts
+            self.ends = ends
+            self.runs = runs
+            self.blankRuns = blankRuns
         }
-        if !rest.isEmpty { result.append((inRaw, String(rest))) }
-        return result
+
+        func find(_ needle: [UInt16]) -> [Int] {
+            guard let first = needle.first, needle.count <= text.count else { return [] }
+            var result: [Int] = []
+            var i = 0
+            while i <= text.count - needle.count {
+                if text[i] == first, text[i..<(i + needle.count)].elementsEqual(needle) {
+                    result.append(i)
+                    i += needle.count
+                } else {
+                    i += 1
+                }
+            }
+            return result
+        }
+
+        /// 与阅读页高亮定位同一口径：前后文最吻合，其次离原偏移最近
+        func locate(_ quote: [UInt16], prefix: [UInt16], suffix: [UInt16], near: Int) -> Int? {
+            func score(_ i: Int) -> Int {
+                var n = 0
+                while n < prefix.count, i - 1 - n >= 0, text[i - 1 - n] == prefix[prefix.count - 1 - n] { n += 1 }
+                var m = 0
+                let end = i + quote.count
+                while m < suffix.count, end + m < text.count, text[end + m] == suffix[m] { m += 1 }
+                return n + m
+            }
+            // 逐位查找（允许重叠），避免“哈哈哈”这类漏掉正确位置
+            guard let first = quote.first, quote.count <= text.count else { return nil }
+            var best: (index: Int, score: Int, distance: Int)?
+            for i in 0...(text.count - quote.count)
+            where text[i] == first && text[i..<(i + quote.count)].elementsEqual(quote) {
+                let candidate = (index: i, score: score(i), distance: abs(i - near))
+                if best == nil || candidate.score > best!.score
+                    || (candidate.score == best!.score && candidate.distance < best!.distance) {
+                    best = candidate
+                }
+            }
+            return best?.index
+        }
+
+        static func escaped<S: Collection>(_ units: S) -> [UInt16] where S.Element == UInt16 {
+            var out: [UInt16] = []
+            for unit in units {
+                switch unit {
+                case 38: out += Array("&amp;".utf16)
+                case 60: out += Array("&lt;".utf16)
+                case 62: out += Array("&gt;".utf16)
+                default: out.append(unit)
+                }
+            }
+            return out
+        }
+
+        /// 把正文 range 改成 replacement。只动两者不同的中间部分，前后相同的字和标签原样保留。
+        /// 改动跨标签时，新文字放进第一段，其余段只删字，标签都不动。
+        func replacing(_ range: Range<Int>, with replacement: [UInt16]) -> [UInt16]? {
+            let old = Array(text[range])
+            let limit = min(old.count, replacement.count)
+            var head = 0
+            while head < limit, old[head] == replacement[head] { head += 1 }
+            var tail = 0
+            while tail < limit - head, old[old.count - 1 - tail] == replacement[replacement.count - 1 - tail] { tail += 1 }
+            if head > 0, UTF16.isLeadSurrogate(old[head - 1]) { head -= 1 }
+            if tail > 0, UTF16.isTrailSurrogate(old[old.count - tail]) { tail -= 1 }
+
+            let from = range.lowerBound + head, to = range.upperBound - tail
+            let insert = Self.escaped(replacement[head..<(replacement.count - tail)])
+            var cuts: [Range<Int>] = []
+            var target: Int?
+            for i in from..<to {
+                if runs[i] < 0 { return nil }
+                if target == nil, !blankRuns.contains(runs[i]) { target = starts[i] }
+                if let last = cuts.last, last.upperBound >= starts[i] {
+                    cuts[cuts.count - 1] = last.lowerBound..<max(last.upperBound, ends[i])
+                } else {
+                    cuts.append(starts[i]..<ends[i])
+                }
+            }
+            if target == nil {   // 纯插入
+                if from < range.upperBound { target = starts[from] }
+                else if from > 0 { target = ends[from - 1] }
+            }
+            guard let target else { return nil }
+
+            var result = source
+            var inserted = insert.isEmpty
+            for cut in cuts.reversed() {
+                if !inserted, cut.lowerBound == target {
+                    result.replaceSubrange(cut, with: insert)
+                    inserted = true
+                } else {
+                    result.removeSubrange(cut)
+                }
+            }
+            if !inserted { result.insert(contentsOf: insert, at: target) }
+            return result
+        }
     }
 
-    private static func escape(_ text: String) -> String {
-        text.replacingOccurrences(of: "&", with: "&amp;")
-            .replacingOccurrences(of: "<", with: "&lt;")
-            .replacingOccurrences(of: ">", with: "&gt;")
+    /// 读章节文件，记住编码，写回时沿用
+    static func readSource(_ file: URL) -> (text: String, encoding: String.Encoding)? {
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        let gbk = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+            CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
+        let bom = data.prefix(2)
+        let candidates: [String.Encoding] = (bom == Data([0xFF, 0xFE]) || bom == Data([0xFE, 0xFF]))
+            ? [.utf16] : [.utf8, gbk]
+        for encoding in candidates {
+            if let text = String(data: data, encoding: encoding) { return (text, encoding) }
+        }
+        return nil
     }
 
-    private static func xhtmlFiles(_ extracted: URL) -> [URL] {
-        guard let files = FileManager.default.enumerator(at: extracted, includingPropertiesForKeys: nil) else { return [] }
-        return files.compactMap { $0 as? URL }
-            .filter { ["xhtml", "html", "htm"].contains($0.pathExtension.lowercased()) }
-            .sorted { $0.path < $1.path }
+    private static func write(_ units: [UInt16], rel: String, extracted: URL,
+                              encoding: String.Encoding) -> Bool {
+        guard let data = String(decoding: units, as: UTF16.self).data(using: encoding) else { return false }
+        backup(rel, extracted: extracted)
+        do {
+            try data.write(to: extracted.appendingPathComponent(rel), options: .atomic)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private static func xhtmlFiles(_ extracted: URL) -> [String] {
+        relativeFiles(extracted).filter {
+            ["xhtml", "html", "htm"].contains(($0 as NSString).pathExtension.lowercased())
+        }
+    }
+
+    /// 查找替换只匹配同一文本段内的文字，不会跨段落拼出命中
+    private static func matches(_ map: TextMap, _ needle: [UInt16]) -> [Int] {
+        map.find(needle).filter { i in
+            map.runs[i] >= 0 && map.runs[i] == map.runs[i + needle.count - 1]
+        }
     }
 
     // MARK: - 全书查找替换
 
     static func preview(extracted: URL, find: String) -> [Hit] {
         guard !find.isEmpty else { return [] }
-        let needle = escape(find)
+        let needle = Array(find.utf16)
         var hits: [Hit] = []
-        for file in xhtmlFiles(extracted) {
-            guard let source = try? String(contentsOf: file, encoding: .utf8) else { continue }
-            var count = 0
-            var context = ""
-            for segment in segments(source) where !segment.tag {
-                let parts = segment.text.components(separatedBy: needle)
-                if parts.count > 1 {
-                    count += parts.count - 1
-                    if context.isEmpty {
-                        let plain = segment.text
-                            .replacingOccurrences(of: "&amp;", with: "&")
-                            .replacingOccurrences(of: "&lt;", with: "<")
-                            .replacingOccurrences(of: "&gt;", with: ">")
-                            .replacingOccurrences(of: "&nbsp;", with: " ")
-                        if let range = plain.range(of: find) {
-                            let start = plain.index(range.lowerBound, offsetBy: -18,
-                                                    limitedBy: plain.startIndex) ?? plain.startIndex
-                            let end = plain.index(range.upperBound, offsetBy: 18,
-                                                  limitedBy: plain.endIndex) ?? plain.endIndex
-                            context = "…" + plain[start..<end].replacingOccurrences(of: "\n", with: " ") + "…"
-                        }
-                    }
-                }
-            }
-            if count > 0 {
-                hits.append(Hit(file: file.lastPathComponent, count: count, context: context))
-            }
+        for rel in xhtmlFiles(extracted) {
+            guard let source = readSource(extracted.appendingPathComponent(rel)) else { continue }
+            let map = TextMap(source.text)
+            let found = matches(map, needle)
+            guard let first = found.first else { continue }
+            let slice = map.text[max(0, first - 18)..<min(map.text.count, first + needle.count + 18)]
+            let context = String(decoding: slice, as: UTF16.self).replacingOccurrences(of: "\n", with: " ")
+            hits.append(Hit(file: (rel as NSString).lastPathComponent, count: found.count,
+                            context: "…" + context + "…"))
         }
         return hits
     }
@@ -149,76 +366,47 @@ nonisolated enum BookEditor {
     @discardableResult
     static func replaceAll(extracted: URL, find: String, with replacement: String) -> Int {
         guard !find.isEmpty else { return 0 }
-        let needle = escape(find)
-        let value = escape(replacement)
+        let needle = Array(find.utf16)
+        let value = TextMap.escaped(Array(replacement.utf16))
         var total = 0
-        for file in xhtmlFiles(extracted) {
-            guard let source = try? String(contentsOf: file, encoding: .utf8) else { continue }
-            var changed = 0
-            let rebuilt = segments(source).map { segment -> String in
-                guard !segment.tag else { return segment.text }
-                let parts = segment.text.components(separatedBy: needle)
-                changed += parts.count - 1
-                return parts.joined(separator: value)
-            }.joined()
-            if changed > 0 {
-                backup(file, extracted: extracted)
-                try? rebuilt.write(to: file, atomically: true, encoding: .utf8)
-                total += changed
+        for rel in xhtmlFiles(extracted) {
+            guard let source = readSource(extracted.appendingPathComponent(rel)) else { continue }
+            let map = TextMap(source.text)
+            let found = matches(map, needle)
+            guard !found.isEmpty else { continue }
+            var units = map.source
+            for i in found.reversed() {
+                units.replaceSubrange(map.starts[i]..<map.ends[i + needle.count - 1], with: value)
             }
+            if write(units, rel: rel, extracted: extracted, encoding: source.encoding) { total += found.count }
         }
         return total
     }
 
-    // MARK: - 选字编辑（单处，靠前后文定位）
+    // MARK: - 选字编辑（单处）
 
     @discardableResult
     static func editOnce(extracted: URL, chapterPath: String, quote: String,
-                         prefix: String, suffix: String, replacement: String) -> Bool {
-        let file = extracted.appendingPathComponent(chapterPath)
-        guard !quote.isEmpty, let source = try? String(contentsOf: file, encoding: .utf8) else { return false }
-        let needle = escape(quote)
-        let value = escape(replacement)
-        let segs = segments(source)
-        // 先数总出现次数：只出现一次时不校验上下文
-        let total = segs.filter { !$0.tag }
-            .reduce(0) { $0 + $1.text.components(separatedBy: needle).count - 1 }
-        var done = false
-        let rebuilt = segs.map { segment -> String in
-            guard !segment.tag, !done else { return segment.text }
-            var text = segment.text
-            var searchFrom = text.startIndex
-            while let range = text.range(of: needle, range: searchFrom..<text.endIndex) {
-                if total == 1 {
-                    text.replaceSubrange(range, with: value)
-                    done = true
-                    break
-                }
-                let before = String(text[..<range.lowerBound].suffix(32))
-                let after = String(text[range.upperBound...].prefix(32))
-                func tail(_ s: String, _ n: Int) -> String {
-                    escape(String(s.filter { !$0.isWhitespace }.suffix(n)))
-                }
-                func head(_ s: String, _ n: Int) -> String {
-                    escape(String(s.filter { !$0.isWhitespace }.prefix(n)))
-                }
-                let beforePlain = before.filter { !$0.isWhitespace }
-                let afterPlain = after.filter { !$0.isWhitespace }
-                let prefixOK = prefix.isEmpty || beforePlain.hasSuffix(tail(prefix, 8))
-                let suffixOK = suffix.isEmpty || afterPlain.hasPrefix(head(suffix, 8))
-                if prefixOK && suffixOK {
-                    text.replaceSubrange(range, with: value)
-                    done = true
-                    break
-                }
-                searchFrom = range.upperBound
-            }
-            return text
-        }.joined()
-        guard done else { return false }
-        backup(file, extracted: extracted)
-        try? rebuilt.write(to: file, atomically: true, encoding: .utf8)
-        return true
+                         prefix: String, suffix: String, textStart: Int, replacement: String) -> Bool {
+        guard !quote.isEmpty,
+              let source = readSource(extracted.appendingPathComponent(chapterPath)) else { return false }
+        let map = TextMap(source.text)
+        let needle = Array(quote.utf16)
+        guard let start = map.locate(needle, prefix: Array(prefix.utf16), suffix: Array(suffix.utf16),
+                                     near: textStart) else { return false }
+        // 编辑框保存时会去掉首尾空白（含段首全角空格），这里补回去
+        var value = replacement
+        if !value.isEmpty {
+            let lead = String(quote.prefix { $0.isWhitespace })
+            let trail = String(String(quote.reversed().prefix { $0.isWhitespace }).reversed())
+            if value.first?.isWhitespace != true { value = lead + value }
+            if value.last?.isWhitespace != true { value += trail }
+        }
+        if value == quote { return true }
+        guard let units = map.replacing(start..<(start + needle.count), with: Array(value.utf16)) else {
+            return false
+        }
+        return write(units, rel: chapterPath, extracted: extracted, encoding: source.encoding)
     }
 
     // MARK: - 导出 EPUB
@@ -227,16 +415,10 @@ nonisolated enum BookEditor {
         let name = title.replacingOccurrences(of: "/", with: "-") + "（已编辑）.epub"
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent(name)
         try? FileManager.default.removeItem(at: destination)
-        guard let files = FileManager.default.enumerator(at: extracted, includingPropertiesForKeys: [.isRegularFileKey]) else {
-            throw CocoaError(.fileNoSuchFile)
-        }
-        var entries: [(path: String, url: URL)] = []
-        for case let file as URL in files {
-            guard (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
-            let rel = file.path.replacingOccurrences(of: extracted.path + "/", with: "")
-            if rel.hasPrefix(".") || rel.contains("/.") { continue }
-            entries.append((rel, file))
-        }
+        var entries: [(path: String, url: URL)] = relativeFiles(extracted)
+            .filter { !$0.hasPrefix(".") && !$0.contains("/.") }
+            .map { ($0, extracted.appendingPathComponent($0)) }
+        guard !entries.isEmpty else { throw CocoaError(.fileNoSuchFile) }
         entries.sort { a, b in
             if a.path == "mimetype" { return true }
             if b.path == "mimetype" { return false }
@@ -287,7 +469,7 @@ nonisolated enum BookEditor {
         return ~crc
     }
 
-    /// raw deflate（zip 方法 8）：Compression 的 zlib 输出去掉 2 字节头与 4 字节 Adler 尾
+    /// zip 方法 8。Apple 的 COMPRESSION_ZLIB 输出本身就是 raw deflate，没有 zlib 头尾，原样使用
     private static func deflate(_ data: Data) -> Data? {
         guard data.count > 16 else { return nil }
         let capacity = data.count + 64
@@ -299,8 +481,8 @@ nonisolated enum BookEditor {
                                           nil, COMPRESSION_ZLIB)
             }
         }
-        guard written > 6 else { return nil }
-        return output.subdata(in: 2..<(written - 4))
+        guard written > 0 else { return nil }
+        return output.prefix(written)
     }
 }
 
@@ -323,20 +505,18 @@ nonisolated enum BookSearch {
         for chapter in chapters {
             if results.count >= limit { break }
             let file = extracted.appendingPathComponent(chapter.path)
-            guard let source = try? String(contentsOf: file, encoding: .utf8) else { continue }
-            let text = plainText(source)
-            var from = text.startIndex
-            while let range = text.range(of: query, range: from..<text.endIndex) {
-                let offset = text.distance(from: text.startIndex, to: range.lowerBound)
-                let start = text.index(range.lowerBound, offsetBy: -28, limitedBy: text.startIndex) ?? text.startIndex
-                let end = text.index(range.upperBound, offsetBy: 28, limitedBy: text.endIndex) ?? text.endIndex
+            guard let source = BookEditor.readSource(file)?.text else { continue }
+            let map = BookEditor.TextMap(source)
+            let needle = Array(query.utf16)
+            // 偏移按 UTF-16 计，和阅读页 JS 一致
+            for offset in map.find(needle) {
+                let end = offset + needle.count
                 results.append(Result(
                     chapterPath: chapter.path, chapterTitle: chapter.title, offset: offset,
-                    before: clean(String(text[start..<range.lowerBound])),
+                    before: clean(String(decoding: map.text[max(0, offset - 28)..<offset], as: UTF16.self)),
                     match: query,
-                    after: clean(String(text[range.upperBound..<end]))))
+                    after: clean(String(decoding: map.text[end..<min(map.text.count, end + 28)], as: UTF16.self))))
                 if results.count >= limit { break }
-                from = range.upperBound
             }
         }
         return results
@@ -345,37 +525,5 @@ nonisolated enum BookSearch {
     private static func clean(_ text: String) -> String {
         text.replacingOccurrences(of: "\n", with: " ")
             .replacingOccurrences(of: "\u{00A0}", with: " ")
-    }
-
-    /// 与阅读页 JS 文本节点拼接口径一致：body 内去标签、解实体、保留空白
-    static func plainText(_ source: String) -> String {
-        var body = source
-        if let start = body.range(of: "<body", options: .caseInsensitive),
-           let open = body.range(of: ">", range: start.lowerBound..<body.endIndex) {
-            body = String(body[open.upperBound...])
-        }
-        if let end = body.range(of: "</body>", options: .caseInsensitive) {
-            body = String(body[..<end.lowerBound])
-        }
-        var text = ""
-        var rest = Substring(body)
-        var inRaw = false
-        while let lt = rest.firstIndex(of: "<") {
-            if !inRaw { text += rest[..<lt] }
-            guard let gt = rest[lt...].firstIndex(of: ">") else { break }
-            let tag = rest[lt...gt].lowercased()
-            if tag.hasPrefix("<script") || tag.hasPrefix("<style") { inRaw = true }
-            if tag.hasPrefix("</script") || tag.hasPrefix("</style") { inRaw = false }
-            rest = rest[rest.index(after: gt)...]
-        }
-        if !inRaw { text += rest }
-        return text
-            .replacingOccurrences(of: "&nbsp;", with: "\u{00A0}")
-            .replacingOccurrences(of: "&lt;", with: "<")
-            .replacingOccurrences(of: "&gt;", with: ">")
-            .replacingOccurrences(of: "&quot;", with: "\"")
-            .replacingOccurrences(of: "&apos;", with: "'")
-            .replacingOccurrences(of: "&#39;", with: "'")
-            .replacingOccurrences(of: "&amp;", with: "&")
     }
 }
