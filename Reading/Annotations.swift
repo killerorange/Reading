@@ -129,10 +129,11 @@ final class AnnotationStore: ObservableObject {
 
     func items(for bookKey: String) -> [Annotation] { books[bookKey]?.items ?? [] }
 
-    func add(_ item: Annotation, bookKey: String, title: String, author: String) {
+    func add(_ item: Annotation, replacing: Set<UUID> = [], bookKey: String, title: String, author: String) {
         var book = books[bookKey] ?? BookAnnotations(bookKey: bookKey, title: title, author: author, items: [])
         book.title = title
         book.author = author
+        book.items.removeAll { replacing.contains($0.id) }
         book.items.append(item)
         save(book)
     }
