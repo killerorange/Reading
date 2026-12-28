@@ -100,7 +100,7 @@ struct NotesListView: View {
         }
         .padding(.horizontal)
         .background {
-            if showingBooks { Color(uiColor: .systemGroupedBackground).ignoresSafeArea() }
+            Color(uiColor: .systemBackground).ignoresSafeArea()
         }
         .sheet(item: $editing) { row in
             NoteEditorView(quote: row.item.displayQuote, initial: row.item.thought) { text in
@@ -207,7 +207,7 @@ struct NotesListView: View {
             .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .padding(18)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20))
         .contentShape(RoundedRectangle(cornerRadius: 20))
     }
 
