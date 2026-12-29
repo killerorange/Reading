@@ -1,11 +1,10 @@
 import Foundation
 
-/// 备份文件（不含书籍本体）：笔记、统计、进度/状态/分组、排版与外观设置
+/// 备份文件（不含书籍本体）：笔记、统计、进度/状态、排版与外观设置
 struct JuduBackup: Codable {
     var formatVersion = 1
     var exportedAt = Date()
     var books: [BookMeta] = []
-    var groups: [BookGroup] = []
     var annotations: [BookAnnotations] = []
     var stats = ReadingStats.Storage()
     var typography: [String: TypographySettings] = [:]
@@ -22,7 +21,6 @@ struct JuduBackup: Codable {
         var lastReadAt: Date?
         var manualStatus: ReadingStatus?
         var finishedAt: Date?
-        var groupID: UUID?
     }
 }
 
@@ -34,10 +32,9 @@ enum BackupService {
             JuduBackup.BookMeta(id: $0.id, title: $0.title, author: $0.author,
                                 spineIndex: $0.spineIndex, page: $0.page, pageCount: $0.pageCount,
                                 lastReadAt: $0.lastReadAt, manualStatus: $0.manualStatus,
-                                finishedAt: $0.finishedAt, groupID: $0.groupID)
+                                finishedAt: $0.finishedAt)
         }
-        backup.groups = store.groups
-        backup.annotations = Array(AnnotationStore.shared.books.values)
+            backup.annotations = Array(AnnotationStore.shared.books.values)
         ReadingStats.shared.save()
         backup.stats = ReadingStats.shared.data
         backup.typography = TypographyStore.all()
@@ -86,13 +83,6 @@ enum BackupService {
             }
         }
 
-        // 分组：合并（同 ID 不重复）
-        var groups = store.groups
-        for group in backup.groups where !groups.contains(where: { $0.id == group.id }) {
-            groups.append(group)
-        }
-        store.replaceGroups(groups)
-
         // 笔记：按 ID 去重合并，未匹配保留原键
         var noteCount = 0
         for var book in backup.annotations {
@@ -130,7 +120,7 @@ enum BackupService {
         }
 
         let unmatched = backup.books.count - matched
-        return "已恢复：匹配 \(matched) 本书、笔记 \(noteCount) 条、分组 \(backup.groups.count) 个"
+        return "已恢复：匹配 \(matched) 本书、笔记 \(noteCount) 条"
             + (unmatched > 0 ? "；\(unmatched) 本书尚未导入，其笔记与统计已保留，导入后重新恢复一次即可对上" : "")
     }
 }
