@@ -33,7 +33,7 @@ struct SettingsView: View {
                     } label: {
                         Label("从备份恢复", systemImage: "square.and.arrow.down")
                     }
-                    Text("备份包含笔记、阅读统计、进度、状态、分组与排版设置，不含书籍文件。恢复时按书名和作者匹配已导入的书。")
+                    Text("备份包含笔记、阅读统计、进度、状态与排版设置，不含书籍文件。恢复时按书名和作者匹配已导入的书。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("关于") {
