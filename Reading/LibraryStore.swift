@@ -5,7 +5,6 @@ import UIKit
 @MainActor
 final class LibraryStore: ObservableObject {
     @Published private(set) var books: [Book] = []
-    @Published private(set) var groups: [BookGroup] = BookGroupStore.load()
     @Published var importError: String?
     @Published private(set) var isImporting = false
 
@@ -182,44 +181,7 @@ final class LibraryStore: ObservableObject {
         save()
     }
 
-    // MARK: - 分组
-
-    func createGroup(name: String, bookIDs: Set<UUID>) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let group = BookGroup(name: trimmed)
-        groups.append(group)
-        BookGroupStore.save(groups)
-        assign(bookIDs: bookIDs, to: group.id)
-    }
-
-    func assign(bookIDs: Set<UUID>, to groupID: UUID?) {
-        for index in books.indices where bookIDs.contains(books[index].id) {
-            books[index].groupID = groupID
-        }
-        save()
-    }
-
-    func renameGroup(id: UUID, name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let index = groups.firstIndex(where: { $0.id == id }) else { return }
-        groups[index].name = trimmed
-        BookGroupStore.save(groups)
-    }
-
-    /// 解散分组不删书
-    func dissolveGroup(id: UUID) {
-        groups.removeAll { $0.id == id }
-        BookGroupStore.save(groups)
-        assign(bookIDs: Set(books.filter { $0.groupID == id }.map(\.id)), to: nil)
-    }
-
-    func replaceGroups(_ newGroups: [BookGroup]) {
-        groups = newGroups
-        BookGroupStore.save(groups)
-    }
-
-    /// 备份恢复：把进度/状态/分组写回已匹配的书
+    /// 备份恢复：把进度/状态写回已匹配的书
     func applyBackupMeta(_ meta: JuduBackup.BookMeta, to bookID: UUID) {
         guard let index = books.firstIndex(where: { $0.id == bookID }) else { return }
         books[index].spineIndex = min(meta.spineIndex, max(books[index].spine.count - 1, 0))
@@ -228,7 +190,6 @@ final class LibraryStore: ObservableObject {
         books[index].lastReadAt = meta.lastReadAt
         books[index].manualStatus = meta.manualStatus
         books[index].finishedAt = meta.finishedAt
-        books[index].groupID = meta.groupID
         save()
     }
 
