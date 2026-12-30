@@ -8,8 +8,17 @@ enum WordCount {
         var chapters: [Int]
     }
 
+    /// 上次结果快照，打开页面先显示这个，后台再刷新
+    static var cachedTotalText: String? {
+        UserDefaults.standard.string(forKey: "wordcount.totalText")
+    }
+
     static func totalWords(for books: [Book]) -> Int {
-        books.reduce(0) { sum, book in sum + readWords(book) }
+        let total = books.reduce(0) { sum, book in sum + readWords(book) }
+        let formatted = format(total)
+        UserDefaults.standard.set("\(formatted.value) \(formatted.unit)",
+                                  forKey: "wordcount.totalText")
+        return total
     }
 
     static func format(_ words: Int) -> (value: String, unit: String) {
