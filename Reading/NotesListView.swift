@@ -260,7 +260,11 @@ struct NotesListView: View {
                                     annotationID: row.item.id))
             } label: {
                 cell(row)
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .buttonStyle(.plain)
             .contextMenu {
                 Button("编辑想法", systemImage: "pencil") { editing = row }
                 Button("删除", systemImage: "trash", role: .destructive) {
