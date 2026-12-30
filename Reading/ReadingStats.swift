@@ -56,6 +56,16 @@ final class ReadingStats: ObservableObject {
         }
     }
 
+    func deleteBookRecord(_ bookKey: String) {
+        for day in Array(working.days.keys) {
+            working.days[day]?.removeValue(forKey: bookKey)
+            if working.days[day]?.isEmpty == true { working.days.removeValue(forKey: day) }
+        }
+        working.titles.removeValue(forKey: bookKey)
+        data = working
+        save()
+    }
+
     // MARK: - 写入
 
     /// 按实际发生时间记录；跨午夜的一段在 0 点拆开。
