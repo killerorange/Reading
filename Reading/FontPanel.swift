@@ -1,0 +1,122 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+enum ReaderFont {
+    static var choice: String {
+        get { UserDefaults.standard.string(forKey: "reader.fontChoice") ?? "default" }
+        set { UserDefaults.standard.set(newValue, forKey: "reader.fontChoice") }
+    }
+    static var customFile: String? {
+        get { UserDefaults.standard.string(forKey: "reader.fontFile") }
+        set { UserDefaults.standard.set(newValue, forKey: "reader.fontFile") }
+    }
+    static var fontsDirectory: URL {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Fonts")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+    /// 传给阅读引擎的覆盖字体名，空=不覆盖（按精排）
+    static var overrideFamily: String {
+        switch choice {
+        case "song": return "BookSong"
+        case "kai": return "BookKai"
+        case "jinkai", "custom": return customFile == nil ? "" : "BookCustom"
+        default: return ""
+        }
+    }
+}
+
+struct FontPanel: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var choice = ReaderFont.choice
+    @State private var showImporter = false
+    @State private var busy = false
+    @State private var message: String?
+    let onChange: () -> Void
+
+    private let options: [(String, String)] = [
+        ("default", "默认（按精排）"),
+        ("song", "思源宋体"),
+        ("kai", "霞鹜文楷"),
+        ("jinkai", "仓耳今楷"),
+        ("custom", "导入的字体"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(options, id: \.0) { option in
+                    Button {
+                        select(option.0)
+                    } label: {
+                        HStack {
+                            Text(option.1).foregroundStyle(.primary)
+                            Spacer()
+                            if choice == option.0 {
+                                Image(systemName: "checkmark").foregroundStyle(.blue)
+                            }
+                        }
+                    }
+                }
+                Section {
+                    Button("导入字体文件") { showImporter = true }
+                    if busy { Text("下载仓耳今楷中…").font(.caption).foregroundStyle(.secondary) }
+                    if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+            .navigationTitle("字体")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+            .sheet(isPresented: $showImporter) {
+                DocumentPicker(contentTypes: [.font]) { urls in
+                    showImporter = false
+                    guard let url = urls.first else { return }
+                    let name = "custom.\(url.pathExtension.lowercased())"
+                    let dest = ReaderFont.fontsDirectory.appendingPathComponent(name)
+                    try? FileManager.default.removeItem(at: dest)
+                    do {
+                        try FileManager.default.copyItem(at: url, to: dest)
+                        ReaderFont.customFile = name
+                        select("custom")
+                    } catch {
+                        message = "导入失败：\(error.localizedDescription)"
+                    }
+                } onCancel: { showImporter = false }
+                .ignoresSafeArea()
+            }
+        }
+    }
+
+    private func select(_ value: String) {
+        if value == "jinkai", ReaderFont.customFile != "jinkai.ttf" {
+            Task { await downloadJinKai() }
+            return
+        }
+        choice = value
+        ReaderFont.choice = value
+        onChange()
+    }
+
+    private func downloadJinKai() async {
+        busy = true
+        defer { busy = false }
+        let encoded = "仓耳今楷05-W04.ttf".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""
+        guard let url = URL(string: "http://www.tsanger.cn/download/\(encoded)") else { return }
+        do {
+            let (data, _) = try await URLSession.shared.data(from: url)
+            guard data.count > 1_000_000 else { message = "下载失败，稍后再试"; return }
+            try data.write(to: ReaderFont.fontsDirectory.appendingPathComponent("jinkai.ttf"))
+            ReaderFont.customFile = "jinkai.ttf"
+            choice = "jinkai"
+            ReaderFont.choice = "jinkai"
+            onChange()
+        } catch {
+            message = "下载失败：\(error.localizedDescription)"
+        }
+    }
+}
