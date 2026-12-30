@@ -63,3 +63,37 @@ enum CoverCache {
         return image
     }
 }
+
+/// 列表显示：一行一本。
+struct BookRow: View {
+    @EnvironmentObject private var store: LibraryStore
+    let book: Book
+    var body: some View {
+        HStack(spacing: 14) {
+            Group {
+                if let url = store.coverURL(book), let image = CoverCache.image(at: url) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(Color(red: 0.13, green: 0.28, blue: 0.55))
+                        Text(book.title).font(.caption).foregroundStyle(.white)
+                            .multilineTextAlignment(.center).padding(4)
+                    }
+                }
+            }
+            .frame(width: 52, height: 72)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(book.title).font(.body.weight(.medium)).lineLimit(1)
+                if !book.author.isEmpty {
+                    Text(book.author).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Text(book.progressText)
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .contentShape(Rectangle())
+    }
+}
