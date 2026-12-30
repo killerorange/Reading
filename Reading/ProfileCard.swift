@@ -65,14 +65,17 @@ struct ProfileCard: View {
                 } label: { EmptyView() }
                 .opacity(0)
 
-                HStack(spacing: 0) {
-                    statItem(value: durationValue, unit: durationUnit, label: "阅读时长")
-                    divider
-                    statItem(value: "\(store.books.count)", unit: "本", label: "阅读书籍")
-                    divider
-                    statItem(value: "\(stats.readingDayCount)", unit: "天", label: "阅读天数")
-                    divider
-                    statItem(value: wordValue, unit: wordUnit, label: "阅读字数")
+                VStack(spacing: 18) {
+                    HStack(spacing: 0) {
+                        statItem(value: durationValue, unit: durationUnit, label: "阅读时长")
+                        divider
+                        statItem(value: "\(store.books.count)", unit: "本", label: "阅读书籍")
+                    }
+                    HStack(spacing: 0) {
+                        statItem(value: "\(stats.readingDayCount)", unit: "天", label: "阅读天数")
+                        divider
+                        statItem(value: wordValue, unit: wordUnit, label: "阅读字数")
+                    }
                 }
                 .padding(.vertical, 20)
                 .background(Color(.secondarySystemGroupedBackground),
