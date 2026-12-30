@@ -5,6 +5,7 @@ struct ShelfView: View {
     @State private var showImporter = false
     @State private var bookToDelete: Book?
     @State private var bookToEdit: Book?
+    @State private var bookToCover: Book?
     @State private var bookToReplace: Book?
     @State private var exportItem: ExportItem?
     @State private var shelfMessage: String?
@@ -112,6 +113,9 @@ struct ShelfView: View {
             .sheet(item: $bookToEdit) { book in
                 EditBookView(book: book)
             }
+            .sheet(item: $bookToCover) { book in
+                CoverEditorView(book: book)
+            }
             .sheet(item: $bookToReplace) { book in
                 FindReplaceView(book: book, extracted: store.extractedDirectory(book))
             }
@@ -174,6 +178,11 @@ struct ShelfView: View {
                                         }
                                     } label: {
                                         Label("标记状态（当前：\(book.status.rawValue)）", systemImage: "bookmark")
+                                    }
+                                    Button {
+                                        bookToCover = book
+                                    } label: {
+                                        Label("更换封面", systemImage: "photo")
                                     }
                                     Button {
                                         bookToEdit = book
