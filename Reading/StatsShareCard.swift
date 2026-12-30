@@ -53,8 +53,10 @@ struct StatsShareCard: View {
                     }
                 }
             }
-            Text(footer).font(.caption).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
+            if !footer.isEmpty {
+                Text(footer).font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+            }
         }
         .padding(36)
         .frame(width: 450)
