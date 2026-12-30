@@ -137,7 +137,7 @@ private struct ReaderContent: View {
         }
         .sheet(isPresented: $showTypography) {
             TypographyPanel(engine: engine, zoom: $zoom)
-                .presentationDetents([.height(480)])
+                .presentationDetents([.height(440)])
                 .preferredColorScheme(dark ? .dark : .light)
         }
         .sheet(isPresented: $showSearch) {
