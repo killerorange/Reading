@@ -60,13 +60,14 @@ const SONG = ['zw', 'st', 'stsong', 'stsongti', 'songti', 'songti sc', 'simsun',
 const KAI = ['kt', 'kai', 'kaiti', 'kaiti sc', 'stkaiti', 'simkai', '楷体', '楷体_gb2312', 'dk-kaiti'];
 const STOP = ['sans-serif', 'monospace', 'ht', 'hei', 'heiti', 'simhei', '黑体', '微软雅黑', 'dk-heiti', 'pingfang sc', '-apple-system', 'system-ui'];
 
-function baseStyles(fontBase) {
+function baseStyles(fontBase, fontFile) {
   if (document.getElementById('reader-base')) return;
   const head = document.querySelector('head') || document.documentElement;
   const base = make('style', 'reader-base');
   base.textContent =
     `@font-face{font-family:"BookSong";src:url("${fontBase}BookSong.woff2") format("woff2");}` +
     `@font-face{font-family:"BookKai";src:url("${fontBase}BookKai.woff2") format("woff2");}` +
+    (fontFile ? `@font-face{font-family:"BookCustom";src:url("${fontBase}${fontFile}");}` : '') +
     'body{color:#333;}';
   head.insertBefore(base, head.firstChild);   // 放最前，书自带颜色优先
 }
@@ -428,11 +429,16 @@ window.__reader = {
     index = null;
     window.__marks.reset();
     W = o.w; H = o.h; Z = o.zoom;
-    baseStyles(o.fontBase);
+    baseStyles(o.fontBase, o.fontFile);
     background = captureBackground();
     layoutStyles(o);
     buildGalleries();
     remapFonts();
+  if (o.fontOverride) {
+    const st = make('style', 'reader-font-override');
+    st.textContent = `body, body *{font-family:"${o.fontOverride}", serif !important;}`;
+    document.head.appendChild(st);
+  }
     if (o.dark) applyDark();
     addBackground(o);
     fullscreenPage(o);
