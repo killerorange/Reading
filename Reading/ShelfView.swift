@@ -82,8 +82,7 @@ struct ShelfView: View {
             ScrollView {
             VStack(spacing: 0) {
             if !store.books.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                HStack(spacing: 8) {
                         filterChip("全部 \(count(nil))", active: statusFilter == nil) { statusFilter = nil }
                         ForEach(ReadingStatus.allCases, id: \.self) { status in
                             filterChip("\(status.rawValue) \(count(status))", active: statusFilter == status) {
@@ -102,15 +101,14 @@ struct ShelfView: View {
                             }
                         } label: {
                             Image(systemName: "ellipsis")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(width: 36, height: 36)
+                                .font(.headline.weight(.bold))
+                                .frame(width: 44, height: 44)
                                 .background(selecting ? Color.blue : Color(.secondarySystemBackground),
                                             in: Circle())
                                 .foregroundStyle(selecting ? .white : .primary)
                         }
                     }
-                    .padding(.horizontal, 16)
-                }
+                .padding(.horizontal, 16)
                 .padding(.bottom, 10)
             }
             Group {
@@ -293,7 +291,7 @@ struct ShelfView: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(active ? .semibold : .regular))
-                .padding(.horizontal, 16).padding(.vertical, 7)
+                .frame(maxWidth: .infinity).padding(.vertical, 10)
                 .background(active ? Color.accentColor : Color(.secondarySystemBackground), in: Capsule())
                 .foregroundStyle(active ? Color.white : .primary)
         }
