@@ -61,6 +61,7 @@ struct SettingsView: View {
                     LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-")
                 }
             }
+            .contentMargins(.top, 0, for: .scrollContent)
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.large)
             .sheet(isPresented: $showImporter) {
