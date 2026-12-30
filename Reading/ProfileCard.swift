@@ -12,7 +12,7 @@ struct ProfileCard: View {
     @State private var editingName = false
     @State private var editingSignature = false
     @State private var draft = ""
-    @State private var wordText: (value: String, unit: String) = ("—", "字")
+    @State private var wordText: (value: String, unit: String) = WordCount.cachedTotalText.map { text in let p = text.split(separator: " "); return (String(p.first ?? "—"), String(p.last ?? "字")) } ?? ("—", "字")
 
     private var avatarURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -83,7 +83,7 @@ struct ProfileCard: View {
         .onAppear {
             if avatar == nil { avatar = UIImage(contentsOfFile: avatarURL.path) }
             let books = store.books
-            Task.detached(priority: .utility) {
+            Task.detached(priority: .userInitiated) {
                 let result = WordCount.format(WordCount.totalWords(for: books))
                 await MainActor.run { wordText = result }
             }
