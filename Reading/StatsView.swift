@@ -10,6 +10,7 @@ struct StatsView: View {
     @State private var selectedBar: Int?
     @State private var offset = 0
     @State private var recordToDelete: BookReading?
+    @State private var showAllRanking = false
     private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
                                                    (.year, "年"), (.all, "全部")]
 
@@ -112,16 +113,23 @@ struct StatsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("单书排行").font(.headline)
                             VStack(spacing: 0) {
-                                ForEach(ranking) { item in
+                                ForEach(showAllRanking ? ranking : Array(ranking.prefix(5))) { item in
                                     SwipeDeleteRow { rankingRow(item) } onDelete: {
                                         recordToDelete = item
                                     }
-                                    if item.id != ranking.last?.id { Divider().padding(.leading, 94) }
+                                    if item.id != (showAllRanking ? ranking : Array(ranking.prefix(5))).last?.id { Divider().padding(.leading, 94) }
                                 }
                             }
                             .padding(.vertical, 8)
                             .background(Color(.secondarySystemGroupedBackground),
                                         in: RoundedRectangle(cornerRadius: 24))
+                            if ranking.count > 5 {
+                                Button(showAllRanking ? "收起" : "展开全部（共 \(ranking.count) 本）") {
+                                    withAnimation { showAllRanking.toggle() }
+                                }
+                                .font(.subheadline)
+                                .frame(maxWidth: .infinity)
+                            }
                         }
                     }
 
