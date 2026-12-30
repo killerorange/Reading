@@ -28,18 +28,25 @@ final class ReaderSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        guard let url = task.request.url else { return fail(task) }
-        let path = String(url.path.drop(while: { $0 == "/" }))
+        guard let url = task.request.url,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let decodedPath = components.percentEncodedPath.removingPercentEncoding
+        else { return fail(task) }
+        let path = String(decodedPath.drop(while: { $0 == "/" }))
 
         let file: URL?
         if path.hasPrefix(Self.fontPrefix) {
             let name = String(path.dropFirst(Self.fontPrefix.count))
+            guard !name.isEmpty, !name.contains("/"), !name.contains("\\"),
+                  name != ".", name != ".." else { return fail(task) }
             let parts = name as NSString
             if Self.bundledFonts.contains(name) {
                 file = Bundle.main.url(forResource: parts.deletingPathExtension, withExtension: parts.pathExtension)
             } else {
-                let candidate = ReaderFont.fontsDirectory.appendingPathComponent(name)
-                file = FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
+                let directory = ReaderFont.fontsDirectory.standardizedFileURL
+                let candidate = directory.appendingPathComponent(name).standardizedFileURL
+                file = candidate.path.hasPrefix(directory.path + "/")
+                    && FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
             }
         } else {
             let candidate = root.appendingPathComponent(path).standardizedFileURL
