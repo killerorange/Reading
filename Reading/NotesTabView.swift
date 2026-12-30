@@ -30,9 +30,6 @@ struct NotesTabView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top) {
-                PageHeader(title: "笔记")
-            }
             .fullScreenCover(item: $jumpRequest, onDismiss: { store.flushProgress() }) { request in
                 LibraryReader(store: store, book: request.book, jump: request.location)
             }
