@@ -42,5 +42,7 @@
 			</dict>
 		</dict>
 	</array>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>将阅读报告图片保存到你的相册</string>
 </dict>
 </plist>
