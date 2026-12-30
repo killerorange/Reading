@@ -5,7 +5,6 @@ struct SettingsView: View {
     @AppStorage(AppAppearance.key) private var appearance = "system"
     @State private var backupItem: BackupItem?
     @State private var showRestorePicker = false
-    @State private var showImporter = false
     @State private var message: String?
 
     var body: some View {
@@ -16,13 +15,6 @@ struct SettingsView: View {
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
-                }
-                Section("书籍") {
-                    Button {
-                        showImporter = true
-                    } label: {
-                        Label("导入书籍", systemImage: "plus.circle")
-                    }
                 }
                 Section("存储") {
                     NavigationLink {
@@ -64,15 +56,6 @@ struct SettingsView: View {
             .contentMargins(.top, 0, for: .scrollContent)
             .navigationTitle("设置")
             .toolbarTitleDisplayMode(.inlineLarge)
-            .sheet(isPresented: $showImporter) {
-                DocumentPicker { urls in
-                    for url in urls { store.importEPUB(from: url) }
-                    showImporter = false
-                } onCancel: {
-                    showImporter = false
-                }
-                .ignoresSafeArea()
-            }
             .sheet(item: $backupItem) { item in
                 ShareSheet(items: [item.url])
             }
