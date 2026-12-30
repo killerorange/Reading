@@ -51,7 +51,17 @@ final class LibraryStore: ObservableObject {
         guard let index = books.firstIndex(where: { $0.id == bookID }) else { return }
         let name = "custom-cover-\(UUID().uuidString).jpg"
         let url = extractedDirectory(books[index]).appendingPathComponent(name)
-        try? imageData.write(to: url, options: .atomic)
+        var data = imageData
+        if let image = UIImage(data: imageData), let cg = image.cgImage {
+            let target: CGFloat = 0.72
+            let w = CGFloat(cg.width), h = CGFloat(cg.height)
+            let cropW = min(w, h * target), cropH = cropW / target
+            let rect = CGRect(x: (w - cropW) / 2, y: (h - cropH) / 2, width: cropW, height: cropH)
+            if let cropped = cg.cropping(to: rect) {
+                data = UIImage(cgImage: cropped).jpegData(compressionQuality: 0.85) ?? imageData
+            }
+        }
+        try? data.write(to: url, options: .atomic)
         books[index].coverPath = name
         save()
     }
@@ -177,6 +187,14 @@ final class LibraryStore: ObservableObject {
             spine.append(name)
             toc.append(TOCItem(title: chapter.0, href: name, level: 0))
         }
+        let meta = extracted.appendingPathComponent("META-INF")
+        try fm.createDirectory(at: meta, withIntermediateDirectories: true)
+        try "<?xml version=\"1.0\"?><container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>"
+            .write(to: meta.appendingPathComponent("container.xml"), atomically: true, encoding: .utf8)
+        let items = spine.enumerated().map { "<item id=\"c\($0.offset)\" href=\"\($0.element)\" media-type=\"application/xhtml+xml\"/>" }.joined()
+        let refs = spine.indices.map { "<itemref idref=\"c\($0)\"/>" }.joined()
+        let opf = "<?xml version=\"1.0\" encoding=\"utf-8\"?><package xmlns=\"http://www.idpf.org/2007/opf\" unique-identifier=\"uid\" version=\"3.0\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"uid\">\(id.uuidString)</dc:identifier><dc:title>\(title)</dc:title><dc:language>zh</dc:language></metadata><manifest>\(items)</manifest><spine>\(refs)</spine></package>"
+        try opf.write(to: extracted.appendingPathComponent("content.opf"), atomically: true, encoding: .utf8)
         return Book(id: id, title: title, author: "", folder: folder, coverPath: nil,
                     spine: spine, toc: toc, addedAt: Date())
     }
