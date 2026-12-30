@@ -28,8 +28,7 @@ struct NotesTabView: View {
                     jumpRequest = JumpRequest(book: book, location: location)
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("笔记")
             .fullScreenCover(item: $jumpRequest, onDismiss: { store.flushProgress() }) { request in
                 LibraryReader(store: store, book: request.book, jump: request.location)
             }
