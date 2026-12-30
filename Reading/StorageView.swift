@@ -33,13 +33,15 @@ struct StorageView: View {
                     }
                 }
             }
-            Section("清理") {
+            Section {
                 Button(role: .destructive) {
                     confirmClearBackups = true
                 } label: {
                     Label("清空编辑备份", systemImage: "trash")
                 }
                 .disabled((sizes["backups"] ?? 0) == 0)
+            } header: {
+                Text("清理")
             } footer: {
                 Text("编辑备份是查找替换/选字编辑前的自动备份，清空后不能再还原编辑。书籍和笔记不受影响。")
             }
