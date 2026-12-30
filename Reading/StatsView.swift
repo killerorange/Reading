@@ -192,8 +192,8 @@ struct StatsView: View {
             avatar: UIImage(contentsOfFile: avatarURL.path),
             nickname: UserDefaults.standard.string(forKey: "profile.name") ?? "小橘",
             rangeTitle: title,
-            totalText: format(total),
-            daysText: "阅读 \(stats.readingDayCount) 天 · 连续阅读 \(stats.currentStreak) 天 · \(wordText)",
+            totalText: "\(format(total)) · \(wordText)",
+            daysText: "阅读 \(stats.readingDayCount) 天 · 连续阅读 \(stats.currentStreak) 天",
             bars: bars,
             ranking: ranking.prefix(10).map { ($0.title, format($0.seconds)) },
             footer: "")
