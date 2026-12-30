@@ -39,8 +39,7 @@ struct FontPanel: View {
         ("default", "默认（按精排）"),
         ("song", "思源宋体"),
         ("kai", "霞鹜文楷"),
-        ("jinkai", "仓耳今楷"),
-        ("custom", "导入的字体"),
+        ("custom", "导入字体"),
     ]
 
     var body: some View {
@@ -60,7 +59,7 @@ struct FontPanel: View {
                     }
                 }
                 Section {
-                    Button("导入字体文件") { showImporter = true }
+                    Button("导入字体") { showImporter = true }
                     if busy { Text("下载仓耳今楷中…").font(.caption).foregroundStyle(.secondary) }
                     if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
                 }
