@@ -46,9 +46,10 @@ struct ShelfView: View {
             for book in books {
                 let extracted = store.extractedDirectory(book)
                 let title = book.title
-                if let url = try? await Task.detached(priority: .userInitiated) {
+                let url = try? await Task.detached(priority: .userInitiated) {
                     try BookEditor.exportEPUB(extracted: extracted, title: title)
-                }.value { urls.append(url) }
+                }.value
+                if let url { urls.append(url) }
             }
             exportItems = urls
         }
