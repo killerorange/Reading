@@ -278,11 +278,6 @@ struct ShelfView: View {
                                     } label: {
                                         Label("查找替换", systemImage: "magnifyingglass")
                                     }
-                                    Button(role: .destructive) {
-                                        bookToDelete = book
-                                    } label: {
-                                        Label("删除", systemImage: "trash")
-                                    }
                                     Button {
                                         bookToEdit = book
                                     } label: {
@@ -295,6 +290,11 @@ struct ShelfView: View {
                                         } label: {
                                             Label("还原编辑", systemImage: "arrow.uturn.backward")
                                         }
+                                    }
+                                    Button(role: .destructive) {
+                                        bookToDelete = book
+                                    } label: {
+                                        Label("删除", systemImage: "trash")
                                     }
                                     }
 
