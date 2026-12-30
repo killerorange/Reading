@@ -16,6 +16,7 @@ struct ShelfView: View {
     @State private var confirmBatchDelete = false
     @State private var exportItems: [URL] = []
     @State private var exporting = false
+    @AppStorage("shelf.listMode") private var listMode = false
 
     private var visibleBooks: [Book] {
         let filtered = statusFilter.map { f in store.books.filter { $0.status == f } } ?? store.books
@@ -83,26 +84,30 @@ struct ShelfView: View {
             VStack(spacing: 0) {
             if !store.books.isEmpty {
                 HStack(spacing: 8) {
-                        filterChip("全部 \(count(nil))", active: statusFilter == nil) { statusFilter = nil }
+                        filterChip("全部", active: statusFilter == nil) { statusFilter = nil }
                         ForEach(ReadingStatus.allCases, id: \.self) { status in
-                            filterChip("\(status.rawValue) \(count(status))", active: statusFilter == status) {
+                            filterChip(status.rawValue, active: statusFilter == status) {
                                 statusFilter = status
                             }
                         }
                         Menu {
-                            Button { showImporter = true } label: {
-                                Label("导入书籍", systemImage: "plus.circle")
-                            }
                             Button {
                                 selecting.toggle()
                                 if !selecting { selected = [] }
                             } label: {
                                 Label(selecting ? "取消选择" : "选择", systemImage: "checkmark.circle")
                             }
+                            Button { listMode.toggle() } label: {
+                                Label(listMode ? "网格显示" : "列表显示",
+                                      systemImage: listMode ? "square.grid.2x2" : "list.bullet")
+                            }
+                            Button { showImporter = true } label: {
+                                Label("导入书籍", systemImage: "plus.circle")
+                            }
                         } label: {
                             Image(systemName: "ellipsis")
-                                .font(.headline.weight(.bold))
-                                .frame(width: 44, height: 44)
+                                .font(.subheadline.weight(.bold))
+                                .frame(width: 34, height: 34)
                                 .background(selecting ? Color.blue : Color(.secondarySystemBackground),
                                             in: Circle())
                                 .foregroundStyle(selecting ? .white : .primary)
@@ -124,7 +129,7 @@ struct ShelfView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    LazyVGrid(columns: columns, spacing: 20) {
+                    LazyVGrid(columns: listMode ? [GridItem(.flexible())] : columns, spacing: 20) {
                         ForEach(visibleBooks) { book in
                             Button {
                                 if selecting {
@@ -132,7 +137,7 @@ struct ShelfView: View {
                                     else { selected.insert(book.id) }
                                 } else { readingBook = book }
                             } label: {
-                                BookCell(book: book)
+                                if listMode { BookRow(book: book) } else { BookCell(book: book) }
                                     .overlay(alignment: .topTrailing) {
                                         if selecting {
                                             Image(systemName: selected.contains(book.id)
@@ -272,6 +277,11 @@ struct ShelfView: View {
                                     } label: {
                                         Label("查找替换", systemImage: "magnifyingglass")
                                     }
+                                    Button(role: .destructive) {
+                                        bookToDelete = book
+                                    } label: {
+                                        Label("删除", systemImage: "trash")
+                                    }
                                     Button {
                                         bookToEdit = book
                                     } label: {
@@ -290,8 +300,8 @@ struct ShelfView: View {
     private func filterChip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.subheadline.weight(active ? .semibold : .regular))
-                .frame(maxWidth: .infinity).padding(.vertical, 10)
+                .font(.footnote.weight(active ? .semibold : .regular))
+                .frame(maxWidth: .infinity).padding(.vertical, 8)
                 .background(active ? Color.accentColor : Color(.secondarySystemBackground), in: Capsule())
                 .foregroundStyle(active ? Color.white : .primary)
         }
