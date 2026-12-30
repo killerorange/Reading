@@ -35,7 +35,7 @@ struct FontSection: View {
     let onChange: () -> Void
 
     private var options: [(String, String)] {
-        var list = [("default", "默认"), ("song", "宋体（手机字体）"), ("kai", "楷体（手机字体）")]
+        var list = [("default", "默认"), ("song", "宋体"), ("kai", "楷体")]
         let files = (try? FileManager.default.contentsOfDirectory(atPath: ReaderFont.fontsDirectory.path)) ?? []
         for file in files.sorted() where file != "jinkai.ttf" {
             list.append(("custom:" + file, (file as NSString).deletingPathExtension))
