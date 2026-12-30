@@ -254,11 +254,6 @@ struct ShelfView: View {
                                     } label: {
                                         Label("编辑书名/作者", systemImage: "pencil")
                                     }
-                                    Button {
-                                        bookToReplace = book
-                                    } label: {
-                                        Label("查找替换（删广告/改错字）", systemImage: "magnifyingglass")
-                                    }
                                     if BookEditor.hasBackups(extracted: store.extractedDirectory(book)) {
                                         Button {
                                             let n = BookEditor.restore(extracted: store.extractedDirectory(book))
