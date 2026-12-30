@@ -19,8 +19,8 @@ enum ReaderFont {
     /// 传给阅读引擎的覆盖字体名，空=不覆盖（按精排）
     static var overrideFamily: String {
         switch choice {
-        case "song": return "BookSong"
-        case "kai": return "BookKai"
+        case "song": return "Songti SC"
+        case "kai": return "Kaiti SC"
         default: return choice.hasPrefix("custom:") ? "BookCustom" : ""
         }
     }
@@ -35,7 +35,7 @@ struct FontPanel: View {
     let onChange: () -> Void
 
     private var options: [(String, String)] {
-        var list = [("default", "默认（按精排）"), ("song", "思源宋体"), ("kai", "霞鹜文楷")]
+        var list = [("default", "默认"), ("song", "宋体（手机字体）"), ("kai", "楷体（手机字体）")]
         let files = (try? FileManager.default.contentsOfDirectory(atPath: ReaderFont.fontsDirectory.path)) ?? []
         for file in files.sorted() where file != "jinkai.ttf" {
             list.append(("custom:" + file, (file as NSString).deletingPathExtension))
@@ -56,6 +56,11 @@ struct FontPanel: View {
                             if choice == option.0 {
                                 Image(systemName: "checkmark").foregroundStyle(.blue)
                             }
+                        }
+                    }
+                    .swipeActions(edge: .trailing) {
+                        if option.0.hasPrefix("custom:") {
+                            Button("删除", role: .destructive) { deleteFont(option.0) }
                         }
                     }
                 }
@@ -90,6 +95,12 @@ struct FontPanel: View {
                 .ignoresSafeArea()
             }
         }
+    }
+
+    private func deleteFont(_ value: String) {
+        let file = String(value.dropFirst("custom:".count))
+        try? FileManager.default.removeItem(at: ReaderFont.fontsDirectory.appendingPathComponent(file))
+        if choice == value { select("default") }
     }
 
     private func select(_ value: String) {
