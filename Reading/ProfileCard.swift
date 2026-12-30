@@ -12,6 +12,7 @@ struct ProfileCard: View {
     @State private var editingName = false
     @State private var editingSignature = false
     @State private var draft = ""
+    @State private var wordText: (value: String, unit: String) = ("—", "字")
 
     private var avatarURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -82,6 +83,11 @@ struct ProfileCard: View {
         .padding(.top, 8)
         .onAppear {
             if avatar == nil { avatar = UIImage(contentsOfFile: avatarURL.path) }
+            let books = store.books
+            Task.detached(priority: .utility) {
+                let result = WordCount.format(WordCount.totalWords(for: books))
+                await MainActor.run { wordText = result }
+            }
         }
         .sheet(isPresented: $showAvatarPicker) {
             AvatarPicker { image in
@@ -131,11 +137,8 @@ struct ProfileCard: View {
         return "\(minutes)"
     }
 
-    private var words: (value: String, unit: String) {
-        WordCount.format(WordCount.totalWords(for: store.books))
-    }
-    private var wordValue: String { words.value }
-    private var wordUnit: String { words.unit }
+    private var wordValue: String { wordText.value }
+    private var wordUnit: String { wordText.unit }
 
     private var durationUnit: String { stats.totalSeconds / 60 >= 600 ? "小时" : "分钟" }
 }
