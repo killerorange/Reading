@@ -17,6 +17,8 @@ struct TypographyPanel: View {
                 .font(.subheadline)
                 .disabled(draft.isDefault)
             }
+            FontSection { engine.reloadFont() }
+            Divider()
             row("字号", value: $draft.fontSize, range: 11...22, step: 0.5, fallback: 13, format: "%.1f")
             row("行距", value: $draft.lineHeight, range: 1.2...2.2, step: 0.05, fallback: 1.7, format: "%.2f")
             row("段距", value: $draft.paraSpacing, range: 0...1.5, step: 0.1, fallback: 0.4, format: "%.1f")
