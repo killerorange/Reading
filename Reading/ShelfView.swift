@@ -56,15 +56,18 @@ struct ShelfView: View {
             VStack(spacing: 0) {
             PageHeader(title: "书架")
             if !store.books.isEmpty {
-                Picker("状态筛选", selection: $statusFilter) {
-                    Text("全部 \(count(nil))").tag(ReadingStatus?.none)
-                    ForEach(ReadingStatus.allCases, id: \.self) { status in
-                        Text("\(status.rawValue) \(count(status))").tag(ReadingStatus?.some(status))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        filterChip("全部 \(count(nil))", active: statusFilter == nil) { statusFilter = nil }
+                        ForEach(ReadingStatus.allCases, id: \.self) { status in
+                            filterChip("\(status.rawValue) \(count(status))", active: statusFilter == status) {
+                                statusFilter = status
+                            }
+                        }
                     }
+                    .padding(.horizontal, 16)
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+                .padding(.bottom, 10)
             }
             Group {
                 if store.books.isEmpty {
@@ -202,6 +205,17 @@ struct ShelfView: View {
                                         Label("删除", systemImage: "trash")
                                     }
                                     }
+
+    private func filterChip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(active ? .semibold : .regular))
+                .padding(.horizontal, 20).padding(.vertical, 9)
+                .background(active ? Color.accentColor : Color(.secondarySystemBackground), in: Capsule())
+                .foregroundStyle(active ? Color.white : .primary)
+        }
+        .buttonStyle(.plain)
+    }
 
     @ViewBuilder
     private func statusItem(_ title: String, checked: Bool, action: @escaping () -> Void) -> some View {
