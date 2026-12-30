@@ -82,7 +82,6 @@ struct ProfileCard: View {
                             in: RoundedRectangle(cornerRadius: 24))
             }
         }
-        .padding(.horizontal, 16)
         .padding(.top, 8)
         .onAppear {
             if avatar == nil { avatar = UIImage(contentsOfFile: avatarURL.path) }
