@@ -37,7 +37,6 @@ struct StatsView: View {
     }
 
     var body: some View {
-        NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
                     Picker("统计范围", selection: $range) {
@@ -79,12 +78,8 @@ struct StatsView: View {
                 }
                 .padding(16)
             }
+            .navigationTitle("阅读统计")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .top) {
-                PageHeader(title: "阅读统计")
-            }
-        }
     }
 
     private func statCard(title: String, value: String) -> some View {
