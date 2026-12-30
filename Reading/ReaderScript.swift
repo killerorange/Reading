@@ -61,15 +61,25 @@ const KAI = ['kt', 'kai', 'kaiti', 'kaiti sc', 'stkaiti', 'simkai', '楷体', '�
 const STOP = ['sans-serif', 'monospace', 'ht', 'hei', 'heiti', 'simhei', '黑体', '微软雅黑', 'dk-heiti', 'pingfang sc', '-apple-system', 'system-ui'];
 
 function baseStyles(fontBase, fontFile) {
-  if (document.getElementById('reader-base')) return;
   const head = document.querySelector('head') || document.documentElement;
-  const base = make('style', 'reader-base');
+  let base = document.getElementById('reader-base');
+  if (!base) {
+    base = make('style', 'reader-base');
+    head.insertBefore(base, head.firstChild);   // 放最前，书自带颜色优先
+  }
   base.textContent =
     `@font-face{font-family:"BookSong";src:url("${fontBase}BookSong.woff2") format("woff2");}` +
     `@font-face{font-family:"BookKai";src:url("${fontBase}BookKai.woff2") format("woff2");}` +
     (fontFile ? `@font-face{font-family:"BookCustom";src:url("${fontBase}${encodeURIComponent(fontFile)}");}` : '') +
     'body{color:#333;}';
-  head.insertBefore(base, head.firstChild);   // 放最前，书自带颜色优先
+}
+
+function applyFontOverride(fontOverride) {
+  if (!fontOverride) return;
+  for (const el of [document.body, ...content()]) {
+    if (!el.style) continue;
+    setStyle(el, 'font-family', `"${fontOverride}", serif`);
+  }
 }
 
 function embeddedFamilies() {
@@ -381,9 +391,12 @@ function galleryStep(dir, x, y) {
 /* ---------- 等待资源 ---------- */
 const within = (promise, ms) => Promise.race([promise, new Promise(done => setTimeout(done, ms))]);
 
-async function resources() {
+async function resources(o) {
   document.body.getBoundingClientRect();   // 触发排版，让用到的内嵌字体开始加载
   const fonts = [document.fonts.load('16px BookSong', '中'), document.fonts.load('16px BookKai', '中')];
+  if (o && o.fontFile && o.fontOverride === 'BookCustom') {
+    fonts.push(document.fonts.load('16px BookCustom', '中'));
+  }
   await within(Promise.allSettled(fonts).then(() => document.fonts.ready), 2500);
   // load 事件后图片尺寸已确定，解码只影响首帧绘制，短等即可
   await within(Promise.allSettled(Array.from(document.images).map(i => i.decode())), 250);
@@ -434,15 +447,11 @@ window.__reader = {
     layoutStyles(o);
     buildGalleries();
     remapFonts();
-  if (o.fontOverride) {
-    const st = make('style', 'reader-font-override');
-    st.textContent = `body, body *{font-family:"${o.fontOverride}", serif !important;}`;
-    document.head.appendChild(st);
-  }
+    applyFontOverride(o.fontOverride);
     if (o.dark) applyDark();
     addBackground(o);
     fullscreenPage(o);
-    await resources();
+    await resources(o);
     applyBleed(o);
     measure();
     const result = goto(pageFor(o.target));
