@@ -239,7 +239,7 @@ struct ShelfView: View {
                 .foregroundStyle(.secondary)
             Text("书架还是空的")
                 .font(.title3.weight(.semibold))
-            Text("导入精排 EPUB 开始阅读")
+            Text("导入 EPUB、TXT 开始阅读")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Button("导入书籍") {
