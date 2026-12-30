@@ -25,6 +25,8 @@ struct TypographyPanel: View {
                 Text("排版").tag("排版")
             }
             .pickerStyle(.segmented)
+            .onChange(of: tab) { _, _ in }
+            Group {
             if tab == "字体" {
                 FontSection { engine.reloadFont() }
             } else if tab == "主题" {
@@ -40,6 +42,9 @@ struct TypographyPanel: View {
             Text("只对本书生效，未调节的项保持精排原样")
                 .font(.caption).foregroundStyle(.secondary)
             }
+            }
+            .id(tab)
+            .transaction { $0.animation = nil }
         }
         .padding(20)
         .onAppear { draft = engine.typography }
