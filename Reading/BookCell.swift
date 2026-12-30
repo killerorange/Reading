@@ -12,19 +12,6 @@ struct BookCell: View {
             cover
                 .aspectRatio(0.72, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(alignment: .topLeading) {
-                    Text(book.status.rawValue)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(statusColor)
-                        .padding(.horizontal, 5).padding(.vertical, 2)
-                        .background {
-                            // 浅底小字：白底上叠一层淡色，任何封面上都看得清
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(Color.white.opacity(0.9))
-                                .overlay(RoundedRectangle(cornerRadius: 4).fill(statusColor.opacity(0.12)))
-                        }
-                        .padding(4)
-                }
                 .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
             Text(book.title)
                 .font(.subheadline.weight(.medium))
@@ -40,14 +27,6 @@ struct BookCell: View {
             }
             .font(.caption)
             .foregroundStyle(.secondary)
-        }
-    }
-
-    private var statusColor: Color {
-        switch book.status {
-        case .want: return .gray
-        case .reading: return .blue
-        case .finished: return .green
         }
     }
 
