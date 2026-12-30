@@ -5,6 +5,7 @@ struct TypographyPanel: View {
     @ObservedObject var engine: ReaderEngine
     @Binding var zoom: Double
     @State private var draft = TypographySettings()
+    @State private var tab = "字体"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -18,10 +19,18 @@ struct TypographyPanel: View {
                 .font(.subheadline)
                 .disabled(draft.isDefault)
             }
-            FontSection { engine.reloadFont() }
-            Divider()
-            ThemePanel(zoom: $zoom)
-            Divider()
+            Picker("", selection: $tab) {
+                Text("字体").tag("字体")
+                Text("主题").tag("主题")
+                Text("排版").tag("排版")
+            }
+            .pickerStyle(.segmented)
+            if tab == "字体" {
+                FontSection { engine.reloadFont() }
+            } else if tab == "主题" {
+                ThemePanel(zoom: $zoom)
+                Spacer()
+            } else {
             row("字号", value: $draft.fontSize, range: 11...22, step: 0.5, fallback: 13, format: "%.1f")
             row("行距", value: $draft.lineHeight, range: 1.2...2.2, step: 0.05, fallback: 1.7, format: "%.2f")
             row("段距", value: $draft.paraSpacing, range: 0...1.5, step: 0.1, fallback: 0.4, format: "%.1f")
@@ -30,6 +39,7 @@ struct TypographyPanel: View {
             row("下边距", value: $draft.bottomMargin, range: 0...64, step: 2, fallback: 24, format: "%.0f")
             Text("只对本书生效，未调节的项保持精排原样")
                 .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .padding(20)
         .onAppear { draft = engine.typography }
