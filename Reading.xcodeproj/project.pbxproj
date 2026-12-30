@@ -63,6 +63,7 @@
 		AA0000000000000000000333 /* ProfileCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000233 /* ProfileCard.swift */; };
 		AA0000000000000000000334 /* StatsShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000234 /* StatsShareCard.swift */; };
 		AA0000000000000000000335 /* StorageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000235 /* StorageView.swift */; };
+		AA0000000000000000000336 /* WordCount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000236 /* WordCount.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -124,6 +125,7 @@
 		AA0000000000000000000233 /* ProfileCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProfileCard.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000234 /* StatsShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StatsShareCard.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000235 /* StorageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StorageView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000236 /* WordCount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WordCount.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -205,6 +207,7 @@
 				AA0000000000000000000233 /* ProfileCard.swift */,
 				AA0000000000000000000234 /* StatsShareCard.swift */,
 				AA0000000000000000000235 /* StorageView.swift */,
+				AA0000000000000000000236 /* WordCount.swift */,
 			);
 			path = Reading;
 			sourceTree = "<group>";
@@ -342,6 +345,7 @@
 				AA0000000000000000000333 /* ProfileCard.swift in Sources */,
 				AA0000000000000000000334 /* StatsShareCard.swift in Sources */,
 				AA0000000000000000000335 /* StorageView.swift in Sources */,
+				AA0000000000000000000336 /* WordCount.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
