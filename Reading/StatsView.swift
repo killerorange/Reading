@@ -217,18 +217,23 @@ struct StatsView: View {
     private var barChart: some View {
         let maxSeconds = max(1, bars.map(\.seconds).max() ?? 1)
         return VStack(spacing: 6) {
-            if let selectedBar, bars.indices.contains(selectedBar) {
-                Text("\(bars[selectedBar].label) · \(format(bars[selectedBar].seconds))")
-                    .font(.subheadline.bold())
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Color.accentColor.opacity(0.15), in: Capsule())
+            GeometryReader { geo in
+                if let selectedBar, bars.indices.contains(selectedBar), !bars.isEmpty {
+                    let center = geo.size.width * (CGFloat(selectedBar) + 0.5) / CGFloat(bars.count)
+                    Text("\(bars[selectedBar].label) · \(format(bars[selectedBar].seconds))")
+                        .font(.subheadline.bold()).foregroundStyle(.white)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 8))
+                        .fixedSize()
+                        .position(x: min(max(center, 70), geo.size.width - 70), y: 16)
+                }
             }
+            .frame(height: 36)
             HStack(alignment: .bottom, spacing: bars.count > 14 ? 2 : 6) {
                 ForEach(Array(bars.enumerated()), id: \.offset) { index, bar in
                     VStack(spacing: 4) {
                         RoundedRectangle(cornerRadius: 3)
-                            .fill(selectedBar == index ? Color.primary
-                                  : (bar.seconds > 0 ? Color.accentColor : Color(.systemGray5)))
+                            .fill(bar.seconds > 0 ? Color.accentColor : Color(.systemGray5))
                             .frame(height: max(3, 110 * CGFloat(bar.seconds) / CGFloat(maxSeconds)))
                         if bars.count <= 14 {
                             Text(bar.label).font(.caption2).foregroundStyle(.secondary)
