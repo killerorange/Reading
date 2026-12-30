@@ -53,8 +53,6 @@ struct NotesListView: View {
     var body: some View {
         ScrollView {
         VStack(spacing: 8) {
-            PageHeader(title: "笔记")
-                .padding(.horizontal, -16)
             Picker("筛选", selection: $filter) {
                 ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
