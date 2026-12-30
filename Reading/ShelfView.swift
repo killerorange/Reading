@@ -53,6 +53,7 @@ struct ShelfView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollView {
             VStack(spacing: 0) {
             PageHeader(title: "书架")
             if !store.books.isEmpty {
@@ -82,19 +83,18 @@ struct ShelfView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    ScrollView {
-                        LazyVGrid(columns: columns, spacing: 20) {
-                            ForEach(visibleBooks) { book in
-                                Button { readingBook = book } label: {
-                                    BookCell(book: book)
-                                }
-                                .buttonStyle(.plain)
-                                .contextMenu { bookMenu(book) }
+                    LazyVGrid(columns: columns, spacing: 20) {
+                        ForEach(visibleBooks) { book in
+                            Button { readingBook = book } label: {
+                                BookCell(book: book)
                             }
+                            .buttonStyle(.plain)
+                            .contextMenu { bookMenu(book) }
                         }
-                        .padding(16)
                     }
+                    .padding(16)
                 }
+            }
             }
             .overlay {
                 if store.isImporting {
