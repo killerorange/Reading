@@ -39,7 +39,7 @@ struct FontPanel: View {
         ("default", "默认（按精排）"),
         ("song", "思源宋体"),
         ("kai", "霞鹜文楷"),
-        ("custom", "导入字体"),
+        ("custom", "已导入字体"),
     ]
 
     var body: some View {
