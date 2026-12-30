@@ -146,11 +146,12 @@ struct ProfileCard: View {
 struct AvatarPicker: UIViewControllerRepresentable {
     let onPick: (UIImage) -> Void
     let onCancel: () -> Void
+    var allowsEditing = true
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()
         picker.sourceType = .photoLibrary
-        picker.allowsEditing = true
+        picker.allowsEditing = allowsEditing
         picker.delegate = context.coordinator
         return picker
     }
