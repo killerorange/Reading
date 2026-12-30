@@ -131,3 +131,41 @@ struct ProfileCard: View {
 
     private var durationUnit: String { stats.totalSeconds / 60 >= 600 ? "小时" : "分钟" }
 }
+
+/// 系统头像选择器：可选图并裁剪位置
+struct AvatarPicker: UIViewControllerRepresentable {
+    let onPick: (UIImage) -> Void
+    let onCancel: () -> Void
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .photoLibrary
+        picker.allowsEditing = true
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: AvatarPicker
+        init(_ parent: AvatarPicker) { self.parent = parent }
+
+        func imagePickerController(_ picker: UIImagePickerController,
+                                   didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            let image = (info[.editedImage] as? UIImage) ?? (info[.originalImage] as? UIImage)
+            if let image {
+                let thumb = image.preparingThumbnail(of: CGSize(width: 300, height: 300)) ?? image
+                parent.onPick(thumb)
+            } else {
+                parent.onCancel()
+            }
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            parent.onCancel()
+        }
+    }
+}
