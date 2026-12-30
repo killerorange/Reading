@@ -8,10 +8,35 @@ struct StatsView: View {
     @State private var shareItem: ShareImageItem?
     @State private var wordText = "计算中"
     @State private var selectedBar: Int?
+    @State private var offset = 0
     private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
                                                    (.year, "年"), (.all, "全部")]
 
-    private var interval: DateInterval { stats.interval(range) }
+    private var interval: DateInterval {
+        let component: Calendar.Component? = switch range {
+        case .day: .day
+        case .week: .weekOfYear
+        case .month: .month
+        case .year: .year
+        case .all: nil
+        }
+        guard let component,
+              let reference = Calendar.current.date(byAdding: component, value: offset, to: Date())
+        else { return stats.interval(range) }
+        return stats.interval(range, containing: reference)
+    }
+
+    private var periodLabel: String {
+        let f = DateFormatter()
+        switch range {
+        case .day: f.dateFormat = "M月d日"
+        case .week: f.dateFormat = "M月d日起一周"
+        case .month: f.dateFormat = "yyyy年M月"
+        case .year: f.dateFormat = "yyyy年"
+        case .all: return "全部"
+        }
+        return f.string(from: interval.start)
+    }
     private var total: Int { stats.total(in: interval) }
     private var ranking: [BookReading] {
         stats.ranking(in: interval).map { item in
@@ -46,6 +71,23 @@ struct StatsView: View {
                         ForEach(ranges, id: \.0) { Text($0.1).tag($0.0) }
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: range) { _, _ in offset = 0 }
+
+                    if range != .all {
+                        HStack {
+                            Button { offset -= 1 } label: {
+                                Image(systemName: "chevron.left").frame(width: 36, height: 36)
+                            }
+                            Spacer()
+                            Text(periodLabel).font(.headline)
+                            Spacer()
+                            Button { offset += 1 } label: {
+                                Image(systemName: "chevron.right").frame(width: 36, height: 36)
+                            }
+                            .disabled(offset >= 0)
+                            .opacity(offset >= 0 ? 0.3 : 1)
+                        }
+                    }
 
                     HStack(spacing: 12) {
                         statCard(title: "本期时长", value: format(total))
