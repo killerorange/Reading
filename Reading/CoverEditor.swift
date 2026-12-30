@@ -35,12 +35,12 @@ struct CoverEditorView: View {
                 }
             }
             .sheet(isPresented: $showPicker) {
-                AvatarPicker { image in
+                AvatarPicker(onPick: { image in
                     if let data = image.jpegData(compressionQuality: 0.85) {
                         store.setCover(bookID: book.id, imageData: data)
                         dismiss()
                     }
-                }
+                }, onCancel: { showPicker = false })
                 .ignoresSafeArea()
             }
         }
