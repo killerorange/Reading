@@ -191,7 +191,12 @@ final class LibraryStore: ObservableObject {
         try fm.createDirectory(at: meta, withIntermediateDirectories: true)
         try "<?xml version=\"1.0\"?><container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>"
             .write(to: meta.appendingPathComponent("container.xml"), atomically: true, encoding: .utf8)
+        let esc = { (t: String) in t.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;") }
+        let navLinks = toc.map { "<li><a href=\"\($0.href)\">\(esc($0.title))</a></li>" }.joined()
+        let nav = "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\"><head><meta charset=\"utf-8\"/><title>目录</title></head><body><nav epub:type=\"toc\"><ol>\(navLinks)</ol></nav></body></html>"
+        try nav.write(to: extracted.appendingPathComponent("nav.xhtml"), atomically: true, encoding: .utf8)
         let items = spine.enumerated().map { "<item id=\"c\($0.offset)\" href=\"\($0.element)\" media-type=\"application/xhtml+xml\"/>" }.joined()
+            + "<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>"
         let refs = spine.indices.map { "<itemref idref=\"c\($0)\"/>" }.joined()
         let opf = "<?xml version=\"1.0\" encoding=\"utf-8\"?><package xmlns=\"http://www.idpf.org/2007/opf\" unique-identifier=\"uid\" version=\"3.0\"><metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:identifier id=\"uid\">\(id.uuidString)</dc:identifier><dc:title>\(title)</dc:title><dc:language>zh</dc:language></metadata><manifest>\(items)</manifest><spine>\(refs)</spine></package>"
         try opf.write(to: extracted.appendingPathComponent("content.opf"), atomically: true, encoding: .utf8)
