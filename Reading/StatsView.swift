@@ -92,7 +92,7 @@ struct StatsView: View {
                 }
             }
             .sheet(item: $shareItem) { item in
-                ShareSheet(items: [item.image])
+                SharePreviewView(image: item.image)
             }
     }
 
