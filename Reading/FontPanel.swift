@@ -21,8 +21,7 @@ enum ReaderFont {
         switch choice {
         case "song": return "BookSong"
         case "kai": return "BookKai"
-        case "jinkai", "custom": return customFile == nil ? "" : "BookCustom"
-        default: return ""
+        default: return choice.hasPrefix("custom:") ? "BookCustom" : ""
         }
     }
 }
@@ -35,12 +34,14 @@ struct FontPanel: View {
     @State private var message: String?
     let onChange: () -> Void
 
-    private let options: [(String, String)] = [
-        ("default", "默认（按精排）"),
-        ("song", "思源宋体"),
-        ("kai", "霞鹜文楷"),
-        ("custom", "已导入字体"),
-    ]
+    private var options: [(String, String)] {
+        var list = [("default", "默认（按精排）"), ("song", "思源宋体"), ("kai", "霞鹜文楷")]
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: ReaderFont.fontsDirectory.path)) ?? []
+        for file in files.sorted() where file != "jinkai.ttf" {
+            list.append(("custom:" + file, (file as NSString).deletingPathExtension))
+        }
+        return list
+    }
 
     var body: some View {
         NavigationStack {
@@ -75,13 +76,13 @@ struct FontPanel: View {
                 DocumentPicker(contentTypes: [.font]) { urls in
                     showImporter = false
                     guard let url = urls.first else { return }
-                    let name = "custom.\(url.pathExtension.lowercased())"
+                    let name = url.lastPathComponent
                     let dest = ReaderFont.fontsDirectory.appendingPathComponent(name)
                     try? FileManager.default.removeItem(at: dest)
                     do {
                         try FileManager.default.copyItem(at: url, to: dest)
                         ReaderFont.customFile = name
-                        select("custom")
+                        select("custom:" + name)
                     } catch {
                         message = "导入失败：\(error.localizedDescription)"
                     }
@@ -92,9 +93,8 @@ struct FontPanel: View {
     }
 
     private func select(_ value: String) {
-        if value == "jinkai", ReaderFont.customFile != "jinkai.ttf" {
-            Task { await downloadJinKai() }
-            return
+        if value.hasPrefix("custom:") {
+            ReaderFont.customFile = String(value.dropFirst("custom:".count))
         }
         choice = value
         ReaderFont.choice = value
