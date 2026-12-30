@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// UIKit 文档选择器：绕开 SwiftUI fileImporter 在 iOS 26 上的回调问题。
 struct DocumentPicker: UIViewControllerRepresentable {
-    var contentTypes: [UTType] = [.epub]
+    var contentTypes: [UTType] = [.epub, .plainText]
     var onPick: ([URL]) -> Void
     var onCancel: () -> Void
 
