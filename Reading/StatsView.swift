@@ -125,7 +125,7 @@ struct StatsView: View {
                                         in: RoundedRectangle(cornerRadius: 24))
                             if ranking.count > 5 {
                                 Button(showAllRanking ? "收起" : "展开全部（共 \(ranking.count) 本）") {
-                                    withAnimation { showAllRanking.toggle() }
+                                    showAllRanking.toggle()
                                 }
                                 .font(.subheadline)
                                 .frame(maxWidth: .infinity)
@@ -399,7 +399,7 @@ struct SwipeDeleteRow<Content: View>: View {
                 .foregroundStyle(.white)
                 .frame(width: 88)
                 .frame(maxHeight: .infinity)
-                .background(Color.red)
+                .background(Color.red.opacity(offset == 0 ? 0 : 1))
             }
             content()
                 .padding(.horizontal, 12).padding(.vertical, 8)
