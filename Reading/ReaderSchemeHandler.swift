@@ -35,9 +35,12 @@ final class ReaderSchemeHandler: NSObject, WKURLSchemeHandler {
         if path.hasPrefix(Self.fontPrefix) {
             let name = String(path.dropFirst(Self.fontPrefix.count))
             let parts = name as NSString
-            file = Self.bundledFonts.contains(name)
-                ? Bundle.main.url(forResource: parts.deletingPathExtension, withExtension: parts.pathExtension)
-                : nil
+            if Self.bundledFonts.contains(name) {
+                file = Bundle.main.url(forResource: parts.deletingPathExtension, withExtension: parts.pathExtension)
+            } else {
+                let candidate = ReaderFont.fontsDirectory.appendingPathComponent(name)
+                file = FileManager.default.fileExists(atPath: candidate.path) ? candidate : nil
+            }
         } else {
             let candidate = root.appendingPathComponent(path).standardizedFileURL
             file = candidate.path.hasPrefix(root.path + "/") ? candidate : nil
