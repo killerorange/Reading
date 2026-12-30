@@ -51,7 +51,10 @@ struct NotesListView: View {
     private var showingBooks: Bool { filter == .books && selectedBook == nil }
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 8) {
+            PageHeader(title: "笔记")
+                .padding(.horizontal, -16)
             Picker("筛选", selection: $filter) {
                 ForEach(Filter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
@@ -99,6 +102,7 @@ struct NotesListView: View {
             if showingBooks { bookList } else { noteList }
         }
         .padding(.horizontal)
+        }
         .background {
             Color(uiColor: .systemBackground).ignoresSafeArea()
         }
@@ -162,8 +166,7 @@ struct NotesListView: View {
             }
         }
         let total = store.books.values.reduce(0) { $0 + $1.items.count }
-        return ScrollView {
-            LazyVStack(spacing: 12) {
+        return LazyVStack(spacing: 12) {
                 if !keys.isEmpty {
                     Text("共 \(total) 个笔记 · 留在了 \(store.books.count) 本书上")
                         .font(.footnote)
@@ -176,8 +179,7 @@ struct NotesListView: View {
                         .buttonStyle(.plain)
                 }
             }
-            .padding(.vertical, 8)
-        }
+        .padding(.vertical, 8)
         .overlay { if keys.isEmpty { empty } }
     }
 
@@ -252,7 +254,8 @@ struct NotesListView: View {
 
     private var noteList: some View {
         let shown = rows
-        return List(shown) { row in
+        return LazyVStack(spacing: 0) {
+            ForEach(shown) { row in
             Button {
                 onOpen(NoteLocation(bookKey: row.bookKey, spineIndex: row.item.spineIndex,
                                     chapterPath: row.item.chapterPath, anchor: row.item.anchor,
@@ -260,18 +263,15 @@ struct NotesListView: View {
             } label: {
                 cell(row)
             }
-            .swipeActions {
-                Button("删除", role: .destructive) { store.delete(row.item.id, bookKey: row.bookKey) }
-                Button("想法") { editing = row }
-            }
             .contextMenu {
                 Button("编辑想法", systemImage: "pencil") { editing = row }
                 Button("删除", systemImage: "trash", role: .destructive) {
                     store.delete(row.item.id, bookKey: row.bookKey)
                 }
             }
+            Divider()
+            }
         }
-        .listStyle(.plain)
         .overlay { if shown.isEmpty { empty } }
     }
 
