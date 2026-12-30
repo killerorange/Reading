@@ -17,6 +17,8 @@ extension ReaderEngine {
             "paraSpacing": typography.paraSpacing ?? 0.4,
             "fullscreen": book.spine[page.spine].properties.contains("duokan-page-fullscreen"),
             "fontBase": "\(ReaderSchemeHandler.scheme)://book/\(ReaderSchemeHandler.fontPrefix)",
+            "fontOverride": ReaderFont.overrideFamily,
+            "fontFile": ReaderFont.customFile ?? "",
             "target": page.target.js,
             "marks": marksJS(for: book.spine[page.spine].path),
         ]
@@ -87,6 +89,12 @@ extension ReaderEngine {
         freeze(current)
         current.offset = offset
         load(current, current.spine, .offset(offset))
+    }
+
+    func reloadFont() {
+        for page in pages { page.asHTML = false }
+        if let current { load(current, current.spine, .offset(offset)) }
+        discardStaleLayouts()
     }
 
     /// 缩放、深色或尺寸变化：预加载页作废，当前页原地重排
