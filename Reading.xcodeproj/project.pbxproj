@@ -60,6 +60,8 @@
 		AA0000000000000000000329 /* TypographyPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000229 /* TypographyPanel.swift */; };
 		AA0000000000000000000331 /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000231 /* Backup.swift */; };
 		AA0000000000000000000332 /* ShelfSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000232 /* ShelfSearchView.swift */; };
+		AA0000000000000000000333 /* ProfileCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000233 /* ProfileCard.swift */; };
+		AA0000000000000000000334 /* StatsShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000234 /* StatsShareCard.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -118,6 +120,8 @@
 		AA0000000000000000000229 /* TypographyPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TypographyPanel.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000231 /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Backup.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000232 /* ShelfSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShelfSearchView.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000233 /* ProfileCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ProfileCard.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000234 /* StatsShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StatsShareCard.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -196,6 +200,8 @@
 				AA0000000000000000000229 /* TypographyPanel.swift */,
 				AA0000000000000000000231 /* Backup.swift */,
 				AA0000000000000000000232 /* ShelfSearchView.swift */,
+				AA0000000000000000000233 /* ProfileCard.swift */,
+				AA0000000000000000000234 /* StatsShareCard.swift */,
 			);
 			path = Reading;
 			sourceTree = "<group>";
@@ -330,6 +336,8 @@
 				AA0000000000000000000329 /* TypographyPanel.swift in Sources */,
 				AA0000000000000000000331 /* Backup.swift in Sources */,
 				AA0000000000000000000332 /* ShelfSearchView.swift in Sources */,
+				AA0000000000000000000333 /* ProfileCard.swift in Sources */,
+				AA0000000000000000000334 /* StatsShareCard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
