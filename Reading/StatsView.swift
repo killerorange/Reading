@@ -122,7 +122,7 @@ struct StatsView: View {
                     Text(author).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Text("本期 \(format(item.seconds)) · 累计 \(format(totalAll))")
-                    .font(.subheadline).foregroundStyle(Color.orange)
+                    .font(.subheadline).foregroundStyle(.primary)
                 if let last = book?.lastReadAt {
                     Text("最近阅读 \(last.formatted(.relative(presentation: .named)))")
                         .font(.subheadline).foregroundStyle(.secondary)
