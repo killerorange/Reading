@@ -47,6 +47,15 @@ final class LibraryStore: ObservableObject {
         bookDirectory(book).appendingPathComponent("extracted")
     }
 
+    func setCover(bookID: UUID, imageData: Data) {
+        guard let index = books.firstIndex(where: { $0.id == bookID }) else { return }
+        let name = "custom-cover-\(UUID().uuidString).jpg"
+        let url = extractedDirectory(books[index]).appendingPathComponent(name)
+        try? imageData.write(to: url, options: .atomic)
+        books[index].coverPath = name
+        save()
+    }
+
     func coverURL(_ book: Book) -> URL? {
         guard let coverPath = book.coverPath else { return nil }
         return extractedDirectory(book).appendingPathComponent(coverPath)
@@ -67,7 +76,8 @@ final class LibraryStore: ObservableObject {
     func importEPUB(from sourceURL: URL) {
         // 必须在选择器回调内立刻复制到沙盒：系统给的临时副本在回调返回后可能被回收
         let scoped = sourceURL.startAccessingSecurityScopedResource()
-        let tempCopy = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".epub")
+        let ext = sourceURL.pathExtension.lowercased()
+        let tempCopy = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + ext)
         do {
             try fm.copyItem(at: sourceURL, to: tempCopy)
         } catch {
@@ -82,7 +92,7 @@ final class LibraryStore: ObservableObject {
             defer { try? FileManager.default.removeItem(at: tempCopy) }
             let result: Result<Book, Error>
             do {
-                result = .success(try Self.doImport(from: tempCopy, documentsURL: documents))
+                result = .success(try ext == "txt" ? Self.doImportTXT(from: tempCopy, documentsURL: documents, title: sourceURL.deletingPathExtension().lastPathComponent) : Self.doImport(from: tempCopy, documentsURL: documents))
             } catch {
                 result = .failure(error)
             }
@@ -126,6 +136,49 @@ final class LibraryStore: ObservableObject {
         return Book(id: id, title: info.title, author: info.author,
                     folder: folder, coverPath: coverPath,
                     spine: info.spine.map(\.path), toc: toc, addedAt: Date())
+    }
+
+    private nonisolated static func doImportTXT(from sourceURL: URL, documentsURL: URL, title: String) throws -> Book {
+        let fm = FileManager.default
+        let raw = try Data(contentsOf: sourceURL)
+        let text = String(data: raw, encoding: .utf8)
+            ?? String(data: raw, encoding: String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue))))
+            ?? String(decoding: raw, as: UTF8.self)
+        let id = UUID()
+        let folder = "Books/\(id.uuidString)"
+        let extracted = documentsURL.appendingPathComponent(folder).appendingPathComponent("extracted")
+        try fm.createDirectory(at: extracted, withIntermediateDirectories: true)
+        let pattern = "^\\s*(第[0-9一二三四五六七八九十百千零两]+[章节回卷部篇].{0,40})$"
+        let regex = try NSRegularExpression(pattern: pattern, options: [.anchorsMatchLines])
+        let ns = text as NSString
+        var chapters: [(String, String)] = []
+        var lastTitle = "开始"
+        var lastStart = 0
+        for match in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            let body = ns.substring(with: NSRange(location: lastStart, length: match.range.location - lastStart))
+            if !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                chapters.append((lastTitle, body))
+            }
+            lastTitle = ns.substring(with: match.range(at: 1)).trimmingCharacters(in: .whitespaces)
+            lastStart = match.range.location + match.range.length
+        }
+        chapters.append((lastTitle, ns.substring(from: lastStart)))
+        var spine: [String] = []
+        var toc: [TOCItem] = []
+        for (index, chapter) in chapters.enumerated() {
+            let name = "chapter-\(index).xhtml"
+            let paragraphs = chapter.1.components(separatedBy: "\n")
+                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                .map { "<p>" + $0.replacingOccurrences(of: "&", with: "&amp;")
+                    .replacingOccurrences(of: "<", with: "&lt;") + "</p>" }
+                .joined()
+            let html = "<html><head><meta charset=\"utf-8\"/><title>\(chapter.0)</title></head><body><h2>\(chapter.0)</h2>\(paragraphs)</body></html>"
+            try html.write(to: extracted.appendingPathComponent(name), atomically: true, encoding: .utf8)
+            spine.append(name)
+            toc.append(TOCItem(title: chapter.0, href: name, level: 0))
+        }
+        return Book(id: id, title: title, author: "", folder: folder, coverPath: nil,
+                    spine: spine, toc: toc, addedAt: Date())
     }
 
     func delete(_ book: Book) {
