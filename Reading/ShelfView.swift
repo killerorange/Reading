@@ -250,6 +250,11 @@ struct ShelfView: View {
                                         Label("更换封面", systemImage: "photo")
                                     }
                                     Button {
+                                        bookToReplace = book
+                                    } label: {
+                                        Label("查找替换", systemImage: "magnifyingglass")
+                                    }
+                                    Button {
                                         bookToEdit = book
                                     } label: {
                                         Label("编辑书名/作者", systemImage: "pencil")
