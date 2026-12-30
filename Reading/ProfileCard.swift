@@ -70,6 +70,8 @@ struct ProfileCard: View {
                     statItem(value: "\(store.books.count)", unit: "本", label: "阅读书籍")
                     divider
                     statItem(value: "\(stats.readingDayCount)", unit: "天", label: "阅读天数")
+                    divider
+                    statItem(value: wordValue, unit: wordUnit, label: "阅读字数")
                 }
                 .padding(.vertical, 20)
                 .background(Color(.secondarySystemGroupedBackground),
@@ -115,7 +117,7 @@ struct ProfileCard: View {
     private func statItem(value: String, unit: String, label: String) -> some View {
         VStack(spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value).font(.system(size: 34, weight: .bold)).foregroundStyle(.primary)
+                Text(value).font(.system(size: 28, weight: .bold)).foregroundStyle(.primary)
                 Text(unit).font(.subheadline).foregroundStyle(.secondary)
             }
             Text(label).font(.subheadline).foregroundStyle(.secondary)
@@ -128,6 +130,12 @@ struct ProfileCard: View {
         if minutes >= 600 { return String(format: "%.1f", Double(minutes) / 60) }
         return "\(minutes)"
     }
+
+    private var words: (value: String, unit: String) {
+        WordCount.format(WordCount.totalWords(for: store.books))
+    }
+    private var wordValue: String { words.value }
+    private var wordUnit: String { words.unit }
 
     private var durationUnit: String { stats.totalSeconds / 60 >= 600 ? "小时" : "分钟" }
 }
