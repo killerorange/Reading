@@ -26,7 +26,7 @@ enum ReaderFont {
     }
 }
 
-struct FontPanel: View {
+struct FontSection: View {
     @Environment(\.dismiss) private var dismiss
     @State private var choice = ReaderFont.choice
     @State private var showImporter = false
@@ -44,7 +44,6 @@ struct FontPanel: View {
     }
 
     var body: some View {
-        NavigationStack {
             List {
                 ForEach(options, id: \.0) { option in
                     Button {
@@ -70,13 +69,7 @@ struct FontPanel: View {
                     if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
                 }
             }
-            .navigationTitle("字体")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
-                }
-            }
+            .frame(minHeight: 220)
             .sheet(isPresented: $showImporter) {
                 DocumentPicker(contentTypes: [.font]) { urls in
                     showImporter = false
@@ -94,7 +87,6 @@ struct FontPanel: View {
                 } onCancel: { showImporter = false }
                 .ignoresSafeArea()
             }
-        }
     }
 
     private func deleteFont(_ value: String) {
