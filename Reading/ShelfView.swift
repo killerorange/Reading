@@ -15,6 +15,7 @@ struct ShelfView: View {
     @State private var selected: Set<UUID> = []
     @State private var confirmBatchDelete = false
     @State private var exportItems: [URL] = []
+    @State private var exporting = false
 
     private var visibleBooks: [Book] {
         let filtered = statusFilter.map { f in store.books.filter { $0.status == f } } ?? store.books
@@ -40,18 +41,22 @@ struct ShelfView: View {
     }
 
     private func exportSelected() {
-        let books = store.books.filter { selected.contains($0.id) }
+        let jobs = store.books.filter { selected.contains($0.id) }
+            .map { (store.extractedDirectory($0), $0.title) }
+        exporting = true
         Task {
-            var urls: [URL] = []
-            for book in books {
-                let extracted = store.extractedDirectory(book)
-                let title = book.title
-                let url = try? await Task.detached(priority: .userInitiated) {
-                    try BookEditor.exportEPUB(extracted: extracted, title: title)
-                }.value
-                if let url { urls.append(url) }
+            let urls = await withTaskGroup(of: URL?.self) { group in
+                for (extracted, title) in jobs {
+                    group.addTask(priority: .userInitiated) {
+                        try? BookEditor.exportEPUB(extracted: extracted, title: title)
+                    }
+                }
+                var result: [URL] = []
+                for await url in group { if let url { result.append(url) } }
+                return result
             }
-            exportItems = urls
+            exporting = false
+            if urls.isEmpty { shelfMessage = "导出失败" } else { exportItems = urls }
         }
     }
 
@@ -85,9 +90,23 @@ struct ShelfView: View {
                                 statusFilter = status
                             }
                         }
-                        filterChip(selecting ? "取消选择" : "选择", active: selecting) {
-                            selecting.toggle()
-                            if !selecting { selected = [] }
+                        Menu {
+                            Button { showImporter = true } label: {
+                                Label("导入书籍", systemImage: "plus.circle")
+                            }
+                            Button {
+                                selecting.toggle()
+                                if !selecting { selected = [] }
+                            } label: {
+                                Label(selecting ? "取消选择" : "选择", systemImage: "checkmark.circle")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(width: 36, height: 36)
+                                .background(selecting ? Color.blue : Color(.secondarySystemBackground),
+                                            in: Circle())
+                                .foregroundStyle(selecting ? .white : .primary)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -154,7 +173,7 @@ struct ShelfView: View {
                         Spacer()
                         Text("已选 \(selected.count) 本").foregroundStyle(.secondary)
                         Spacer()
-                        Button("导出") { exportSelected() }.disabled(selected.isEmpty)
+                        Button(exporting ? "导出中…" : "导出") { exportSelected() }.disabled(selected.isEmpty || exporting)
                         Button("删除", role: .destructive) { confirmBatchDelete = true }
                             .disabled(selected.isEmpty)
                     }
