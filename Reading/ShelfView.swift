@@ -78,6 +78,30 @@ struct ShelfView: View {
                            GridItem(.flexible(), spacing: 16),
                            GridItem(.flexible(), spacing: 16)]
 
+    private func bookButton(_ book: Book) -> some View {
+        Button {
+            if selecting {
+                if selected.contains(book.id) { selected.remove(book.id) }
+                else { selected.insert(book.id) }
+            } else { readingBook = book }
+        } label: {
+            Group {
+                if listMode { BookRow(book: book) } else { BookCell(book: book) }
+            }
+            .overlay(alignment: .topTrailing) {
+                if selecting {
+                    Image(systemName: selected.contains(book.id) ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(selected.contains(book.id) ? .blue : .secondary)
+                        .background(Circle().fill(.white))
+                        .padding(6)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu { bookMenu(book) }
+    }
+
     private var chipRow: some View {
         HStack(spacing: 8) {
             filterChip("全部", active: statusFilter == nil) { statusFilter = nil }
@@ -127,26 +151,7 @@ struct ShelfView: View {
                 } else {
                     LazyVGrid(columns: listMode ? [GridItem(.flexible())] : columns, spacing: 20) {
                         ForEach(visibleBooks) { book in
-                            Button {
-                                if selecting {
-                                    if selected.contains(book.id) { selected.remove(book.id) }
-                                    else { selected.insert(book.id) }
-                                } else { readingBook = book }
-                            } label: {
-                                if listMode { BookRow(book: book) } else { BookCell(book: book) }
-                                    .overlay(alignment: .topTrailing) {
-                                        if selecting {
-                                            Image(systemName: selected.contains(book.id)
-                                                  ? "checkmark.circle.fill" : "circle")
-                                                .font(.title3)
-                                                .foregroundStyle(selected.contains(book.id) ? .blue : .secondary)
-                                                .background(Circle().fill(.white))
-                                                .padding(6)
-                                        }
-                                    }
-                            }
-                            .buttonStyle(.plain)
-                            .contextMenu { bookMenu(book) }
+                            bookButton(book)
                         }
                     }
                     .padding(16)
