@@ -78,43 +78,39 @@ struct ShelfView: View {
                            GridItem(.flexible(), spacing: 16),
                            GridItem(.flexible(), spacing: 16)]
 
+    private var chipRow: some View {
+        HStack(spacing: 8) {
+            filterChip("全部", active: statusFilter == nil) { statusFilter = nil }
+            ForEach(ReadingStatus.allCases, id: \.self) { status in
+                filterChip(status.rawValue, active: statusFilter == status) { statusFilter = status }
+            }
+            Menu {
+                Button {
+                    selecting.toggle()
+                    if !selecting { selected = [] }
+                } label: { Label(selecting ? "取消选择" : "选择", systemImage: "checkmark.circle") }
+                Button { listMode.toggle() } label: {
+                    Label(listMode ? "网格显示" : "列表显示",
+                          systemImage: listMode ? "square.grid.2x2" : "list.bullet")
+                }
+                Button { showImporter = true } label: { Label("导入书籍", systemImage: "plus.circle") }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.subheadline.weight(.bold))
+                    .frame(width: 34, height: 34)
+                    .background(selecting ? Color.blue : Color(.secondarySystemBackground), in: Circle())
+                    .foregroundStyle(selecting ? .white : .primary)
+            }
+        }
+        .padding(.horizontal, 16).padding(.bottom, 10)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
             VStack(spacing: 0) {
             if !store.books.isEmpty {
-                HStack(spacing: 8) {
-                        filterChip("全部", active: statusFilter == nil) { statusFilter = nil }
-                        ForEach(ReadingStatus.allCases, id: \.self) { status in
-                            filterChip(status.rawValue, active: statusFilter == status) {
-                                statusFilter = status
-                            }
-                        }
-                        Menu {
-                            Button {
-                                selecting.toggle()
-                                if !selecting { selected = [] }
-                            } label: {
-                                Label(selecting ? "取消选择" : "选择", systemImage: "checkmark.circle")
-                            }
-                            Button { listMode.toggle() } label: {
-                                Label(listMode ? "网格显示" : "列表显示",
-                                      systemImage: listMode ? "square.grid.2x2" : "list.bullet")
-                            }
-                            Button { showImporter = true } label: {
-                                Label("导入书籍", systemImage: "plus.circle")
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                                .font(.subheadline.weight(.bold))
-                                .frame(width: 34, height: 34)
-                                .background(selecting ? Color.blue : Color(.secondarySystemBackground),
-                                            in: Circle())
-                                .foregroundStyle(selecting ? .white : .primary)
-                        }
-                    }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 10)
+                chipRow
             }
             Group {
                 if store.books.isEmpty {
