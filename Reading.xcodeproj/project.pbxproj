@@ -64,6 +64,8 @@
 		AA0000000000000000000334 /* StatsShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000234 /* StatsShareCard.swift */; };
 		AA0000000000000000000335 /* StorageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000235 /* StorageView.swift */; };
 		AA0000000000000000000336 /* WordCount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000236 /* WordCount.swift */; };
+		AA0000000000000000000337 /* CoverEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000237 /* CoverEditor.swift */; };
+		AA0000000000000000000338 /* FontPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000238 /* FontPanel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -208,6 +210,8 @@
 				AA0000000000000000000234 /* StatsShareCard.swift */,
 				AA0000000000000000000235 /* StorageView.swift */,
 				AA0000000000000000000236 /* WordCount.swift */,
+				AA0000000000000000000237 /* CoverEditor.swift */,
+				AA0000000000000000000238 /* FontPanel.swift */,
 			);
 			path = Reading;
 			sourceTree = "<group>";
@@ -346,6 +350,8 @@
 				AA0000000000000000000334 /* StatsShareCard.swift in Sources */,
 				AA0000000000000000000335 /* StorageView.swift in Sources */,
 				AA0000000000000000000336 /* WordCount.swift in Sources */,
+				AA0000000000000000000337 /* CoverEditor.swift in Sources */,
+				AA0000000000000000000338 /* FontPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -387,7 +393,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -413,7 +419,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
