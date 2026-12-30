@@ -35,7 +35,7 @@ struct StatsShareCard: View {
                 }
             }
             VStack(spacing: 8) {
-                Text(totalText).font(.system(size: 44, weight: .bold))
+                Text(totalText).font(.system(size: 36, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
                 Text(daysText).font(.subheadline).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
