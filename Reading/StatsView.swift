@@ -6,7 +6,7 @@ struct StatsView: View {
     @ObservedObject private var stats = ReadingStats.shared
     @State private var range: StatsRange = .week
     @State private var shareItem: ShareImageItem?
-    @State private var wordText = "计算中"
+    @State private var wordText = WordCount.cachedTotalText ?? "计算中"
     @State private var selectedBar: Int?
     @State private var offset = 0
     private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
@@ -131,7 +131,7 @@ struct StatsView: View {
             }
             .onAppear {
                 let books = store.books
-                Task.detached(priority: .utility) {
+                Task.detached(priority: .userInitiated) {
                     let result = WordCount.format(WordCount.totalWords(for: books))
                     await MainActor.run { wordText = result.value + " " + result.unit }
                 }
