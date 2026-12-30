@@ -8,7 +8,7 @@ struct PageHeader: View {
     var body: some View {
         HStack {
             Text(title)
-                .font(.title2.weight(.bold))
+                .font(.largeTitle.weight(.bold))
             Spacer()
             if let onAdd {
                 Button(action: onAdd) {
@@ -21,6 +21,7 @@ struct PageHeader: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.top, 4)
+        .padding(.bottom, 12)
     }
 }
