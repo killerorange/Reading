@@ -124,7 +124,7 @@ struct StatsView: View {
                             }
                             .listStyle(.plain)
                             .scrollDisabled(true)
-                            .frame(height: CGFloat(ranking.count) * 112)
+                            .frame(height: CGFloat(ranking.count) * 128)
                             .background(Color(.secondarySystemGroupedBackground),
                                         in: RoundedRectangle(cornerRadius: 24))
                         }
