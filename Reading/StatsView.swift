@@ -7,6 +7,7 @@ struct StatsView: View {
     @State private var range: StatsRange = .week
     @State private var shareItem: ShareImageItem?
     @State private var wordText = "计算中"
+    @State private var selectedBar: Int?
     private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
                                                    (.year, "年"), (.all, "全部")]
 
@@ -52,7 +53,7 @@ struct StatsView: View {
                         statCard(title: "连续阅读", value: "\(stats.currentStreak) 天")
                     }
                     HStack(spacing: 12) {
-                        statCard(title: "阅读字数（估算）", value: wordText)
+                        statCard(title: "阅读字数", value: wordText)
                         statCard(title: "阅读书籍", value: "\(store.books.count) 本")
                     }
 
@@ -192,7 +193,7 @@ struct StatsView: View {
             nickname: UserDefaults.standard.string(forKey: "profile.name") ?? "小橘",
             rangeTitle: title,
             totalText: format(total),
-            daysText: "阅读 \(stats.readingDayCount) 天 · 连续阅读 \(stats.currentStreak) 天",
+            daysText: "阅读 \(stats.readingDayCount) 天 · 连续阅读 \(stats.currentStreak) 天 · \(wordText)",
             bars: bars,
             ranking: ranking.prefix(10).map { ($0.title, format($0.seconds)) },
             footer: "")
@@ -215,20 +216,32 @@ struct StatsView: View {
 
     private var barChart: some View {
         let maxSeconds = max(1, bars.map(\.seconds).max() ?? 1)
-        return HStack(alignment: .bottom, spacing: bars.count > 14 ? 2 : 6) {
-            ForEach(Array(bars.enumerated()), id: \.offset) { _, bar in
-                VStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(bar.seconds > 0 ? Color.accentColor : Color(.systemGray5))
-                        .frame(height: max(3, 110 * CGFloat(bar.seconds) / CGFloat(maxSeconds)))
-                    if bars.count <= 14 {
-                        Text(bar.label).font(.caption2).foregroundStyle(.secondary)
-                    }
-                }
-                .frame(maxWidth: .infinity)
+        return VStack(spacing: 6) {
+            if let selectedBar, bars.indices.contains(selectedBar) {
+                Text("\(bars[selectedBar].label) · \(format(bars[selectedBar].seconds))")
+                    .font(.subheadline.bold())
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Color.accentColor.opacity(0.15), in: Capsule())
             }
+            HStack(alignment: .bottom, spacing: bars.count > 14 ? 2 : 6) {
+                ForEach(Array(bars.enumerated()), id: \.offset) { index, bar in
+                    VStack(spacing: 4) {
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(selectedBar == index ? Color.orange
+                                  : (bar.seconds > 0 ? Color.accentColor : Color(.systemGray5)))
+                            .frame(height: max(3, 110 * CGFloat(bar.seconds) / CGFloat(maxSeconds)))
+                        if bars.count <= 14 {
+                            Text(bar.label).font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture { selectedBar = index }
+                }
+            }
+            .frame(height: 140, alignment: .bottom)
         }
-        .frame(height: 140, alignment: .bottom)
+        .onChange(of: range) { _, _ in selectedBar = nil }
     }
 
     private func format(_ seconds: Int) -> String {
