@@ -111,20 +111,15 @@ struct StatsView: View {
                     if !ranking.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("单书排行").font(.headline)
-                            List {
+                            VStack(spacing: 0) {
                                 ForEach(ranking) { item in
-                                    rankingRow(item)
-                                        .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                                        .swipeActions(edge: .trailing) {
-                                            Button(role: .destructive) {
-                                                recordToDelete = item
-                                            } label: { Label("删除记录", systemImage: "trash") }
-                                        }
+                                    SwipeDeleteRow { rankingRow(item) } onDelete: {
+                                        recordToDelete = item
+                                    }
+                                    if item.id != ranking.last?.id { Divider().padding(.leading, 94) }
                                 }
                             }
-                            .listStyle(.plain)
-                            .scrollDisabled(true)
-                            .frame(height: CGFloat(ranking.count) * 128)
+                            .padding(.vertical, 8)
                             .background(Color(.secondarySystemGroupedBackground),
                                         in: RoundedRectangle(cornerRadius: 24))
                         }
@@ -373,5 +368,46 @@ struct SharePreviewView: View {
                 ShareSheet(items: [image])
             }
         }
+    }
+}
+
+/// 左滑露出删除按钮的行，高度随内容自适应。
+struct SwipeDeleteRow<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    let onDelete: () -> Void
+    @State private var offset: CGFloat = 0
+    @State private var base: CGFloat = 0
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            Button(role: .destructive) {
+                offset = 0; base = 0
+                onDelete()
+            } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "trash")
+                    Text("删除记录").font(.caption)
+                }
+                .foregroundStyle(.white)
+                .frame(width: 88)
+                .frame(maxHeight: .infinity)
+                .background(Color.red)
+            }
+            content()
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Color(.secondarySystemGroupedBackground))
+                .offset(x: offset)
+                .gesture(DragGesture(minimumDistance: 24)
+                    .onChanged { value in
+                        if abs(value.translation.width) > abs(value.translation.height) {
+                            offset = min(0, max(-88, base + value.translation.width))
+                        }
+                    }
+                    .onEnded { _ in
+                        offset = offset < -44 ? -88 : 0
+                        base = offset
+                    })
+        }
+        .clipped()
     }
 }
