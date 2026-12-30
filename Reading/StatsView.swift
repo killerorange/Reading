@@ -50,6 +50,12 @@ struct StatsView: View {
                         statCard(title: "阅读天数", value: "\(stats.readingDayCount) 天")
                         statCard(title: "连续阅读", value: "\(stats.currentStreak) 天")
                     }
+                    HStack(spacing: 12) {
+                        statCard(title: "阅读字数（估算）",
+                                 value: WordCount.format(WordCount.totalWords(for: store.books)).value
+                                     + " " + WordCount.format(WordCount.totalWords(for: store.books)).unit)
+                        statCard(title: "阅读书籍", value: "\(store.books.count) 本")
+                    }
 
                     if bars.contains(where: { $0.seconds > 0 }) {
                         barChart
@@ -182,8 +188,8 @@ struct StatsView: View {
             totalText: format(total),
             daysText: "阅读 \(stats.readingDayCount) 天 · 连续阅读 \(stats.currentStreak) 天",
             bars: bars,
-            ranking: ranking.prefix(3).map { ($0.title, format($0.seconds)) },
-            footer: "累计阅读 \(format(stats.totalSeconds)) · 慢慢读，比较快")
+            ranking: ranking.prefix(10).map { ($0.title, format($0.seconds)) },
+            footer: "")
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         if let image = renderer.uiImage {
