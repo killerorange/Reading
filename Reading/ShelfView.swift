@@ -54,7 +54,7 @@ struct ShelfView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-            PageHeader(title: "书架") { showImporter = true }
+            PageHeader(title: "书架")
             if !store.books.isEmpty {
                 Picker("状态筛选", selection: $statusFilter) {
                     Text("全部 \(count(nil))").tag(ReadingStatus?.none)
