@@ -60,18 +60,18 @@ struct StatsView: View {
                     }
 
                     if !ranking.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("单书排行").font(.headline)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("单书排行").font(.headline).padding(.bottom, 8)
                             ForEach(ranking) { item in
-                                HStack {
-                                    Text(item.title).lineLimit(1)
-                                    Spacer()
-                                    Text(format(item.seconds)).foregroundStyle(.secondary)
+                                rankingRow(item)
+                                if item.id != ranking.last?.id {
+                                    Divider().padding(.leading, 84)
                                 }
-                                .font(.subheadline)
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(Color(.secondarySystemGroupedBackground),
+                                    in: RoundedRectangle(cornerRadius: 24))
                     }
 
                     analysisSection
@@ -94,6 +94,43 @@ struct StatsView: View {
             .sheet(item: $shareItem) { item in
                 ShareSheet(items: [item.image])
             }
+    }
+
+    private func rankingRow(_ item: BookReading) -> some View {
+        let book = store.books.first { $0.id.uuidString == item.bookKey }
+        let totalAll = stats.ranking(in: stats.interval(.all))
+            .first { $0.bookKey == item.bookKey }?.seconds ?? item.seconds
+        return HStack(spacing: 14) {
+            Group {
+                if let book, let url = store.coverURL(book),
+                   let image = CoverCache.image(at: url) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color(red: 0.13, green: 0.28, blue: 0.55))
+                        Text(item.title).font(.caption2).foregroundStyle(.white)
+                            .lineLimit(3).padding(4)
+                    }
+                }
+            }
+            .frame(width: 70, height: 96)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(book?.title ?? item.title).font(.headline).lineLimit(2)
+                if let author = book?.author, !author.isEmpty {
+                    Text(author).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Text("本期 \(format(item.seconds)) · 累计 \(format(totalAll))")
+                    .font(.subheadline).foregroundStyle(Color.orange)
+                if let last = book?.lastReadAt {
+                    Text("最近阅读 \(last.formatted(.relative(presentation: .named)))")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+        }
+        .padding(.vertical, 12)
     }
 
     private var analysisSection: some View {
