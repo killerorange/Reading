@@ -11,6 +11,11 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    ProfileCard()
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
                 Section("书籍") {
                     Button {
                         showImporter = true
@@ -19,11 +24,6 @@ struct SettingsView: View {
                     }
                 }
                 Section("阅读") {
-                    NavigationLink {
-                        StatsView()
-                    } label: {
-                        Label("阅读统计", systemImage: "chart.bar")
-                    }
                     Picker("外观", selection: $appearance) {
                         Text("浅色").tag("light")
                         Text("深色").tag("dark")
