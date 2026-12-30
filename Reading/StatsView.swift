@@ -9,6 +9,7 @@ struct StatsView: View {
     @State private var wordText = WordCount.cachedTotalText ?? "计算中"
     @State private var selectedBar: Int?
     @State private var offset = 0
+    @State private var recordToDelete: BookReading?
     private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
                                                    (.year, "年"), (.all, "全部")]
 
@@ -108,18 +109,25 @@ struct StatsView: View {
                     }
 
                     if !ranking.isEmpty {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("单书排行").font(.headline).padding(.bottom, 8)
-                            ForEach(ranking) { item in
-                                rankingRow(item)
-                                if item.id != ranking.last?.id {
-                                    Divider().padding(.leading, 84)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("单书排行").font(.headline)
+                            List {
+                                ForEach(ranking) { item in
+                                    rankingRow(item)
+                                        .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                                        .swipeActions(edge: .trailing) {
+                                            Button(role: .destructive) {
+                                                recordToDelete = item
+                                            } label: { Label("删除记录", systemImage: "trash") }
+                                        }
                                 }
                             }
+                            .listStyle(.plain)
+                            .scrollDisabled(true)
+                            .frame(height: CGFloat(ranking.count) * 112)
+                            .background(Color(.secondarySystemGroupedBackground),
+                                        in: RoundedRectangle(cornerRadius: 24))
                         }
-                        .padding(16)
-                        .background(Color(.secondarySystemGroupedBackground),
-                                    in: RoundedRectangle(cornerRadius: 24))
                     }
 
                     analysisSection
@@ -128,6 +136,18 @@ struct StatsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(16)
+                .alert("删除阅读记录", isPresented: Binding(get: { recordToDelete != nil },
+                       set: { if !$0 { recordToDelete = nil } })) {
+                    Button("取消", role: .cancel) { recordToDelete = nil }
+                    Button("删除", role: .destructive) {
+                        if let item = recordToDelete {
+                            stats.deleteBookRecord(item.bookKey)
+                        }
+                        recordToDelete = nil
+                    }
+                } message: {
+                    Text("将删除《\(recordToDelete?.title ?? "")》的全部阅读时长记录，删除后无法恢复。书籍本身不受影响。")
+                }
             }
             .onAppear {
                 let books = store.books
