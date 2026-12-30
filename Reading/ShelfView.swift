@@ -209,8 +209,8 @@ struct ShelfView: View {
     private func filterChip(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.body.weight(active ? .semibold : .regular))
-                .padding(.horizontal, 20).padding(.vertical, 9)
+                .font(.subheadline.weight(active ? .semibold : .regular))
+                .padding(.horizontal, 16).padding(.vertical, 7)
                 .background(active ? Color.accentColor : Color(.secondarySystemBackground), in: Capsule())
                 .foregroundStyle(active ? Color.white : .primary)
         }
