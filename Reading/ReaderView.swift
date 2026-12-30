@@ -81,7 +81,6 @@ private struct ReaderContent: View {
     @State private var showMore = false
     @State private var showSearch = false
     @State private var showTypography = false
-    @State private var showFont = false
 
     var body: some View {
         ZStack {
@@ -132,18 +131,13 @@ private struct ReaderContent: View {
         }
         .sheet(isPresented: $showMore) {
             MorePanel(openSearch: { showMore = false; showSearch = true },
-                      openTypography: { showMore = false; showTypography = true },
-                      openFont: { showMore = false; showFont = true })
+                      openTypography: { showMore = false; showTypography = true })
                 .presentationDetents([.height(220)])
                 .preferredColorScheme(dark ? .dark : .light)
         }
         .sheet(isPresented: $showTypography) {
             TypographyPanel(engine: engine)
                 .presentationDetents([.height(460)])
-                .preferredColorScheme(dark ? .dark : .light)
-        }
-        .sheet(isPresented: $showFont) {
-            FontPanel { engine.reloadFont() }
                 .preferredColorScheme(dark ? .dark : .light)
         }
         .sheet(isPresented: $showSearch) {
