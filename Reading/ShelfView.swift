@@ -55,7 +55,6 @@ struct ShelfView: View {
         NavigationStack {
             ScrollView {
             VStack(spacing: 0) {
-            PageHeader(title: "书架")
             if !store.books.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
@@ -108,8 +107,7 @@ struct ShelfView: View {
                 }
             }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("书架")
             .sheet(item: $bookToEdit) { book in
                 EditBookView(book: book)
             }
