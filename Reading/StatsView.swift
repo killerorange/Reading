@@ -106,7 +106,11 @@ struct StatsView: View {
             let end = interval.end.addingTimeInterval(-1)
             title = "本\(rangeName) · \(formatter.string(from: interval.start)) – \(formatter.string(from: end))"
         }
+        let avatarURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("avatar.jpg")
         let card = StatsShareCard(
+            avatar: UIImage(contentsOfFile: avatarURL.path),
+            nickname: UserDefaults.standard.string(forKey: "profile.name") ?? "小橘",
             rangeTitle: title,
             totalText: format(total),
             daysText: "阅读 \(stats.readingDayCount) 天 · 连续阅读 \(stats.currentStreak) 天",
