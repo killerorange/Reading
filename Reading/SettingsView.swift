@@ -63,7 +63,7 @@ struct SettingsView: View {
             }
             .contentMargins(.top, 0, for: .scrollContent)
             .navigationTitle("设置")
-            .navigationBarTitleDisplayMode(.large)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .sheet(isPresented: $showImporter) {
                 DocumentPicker { urls in
                     for url in urls { store.importEPUB(from: url) }
