@@ -190,3 +190,8 @@ struct StatsView: View {
         return rest == 0 ? "\(hours) 小时" : "\(hours) 小时 \(rest) 分"
     }
 }
+
+struct ShareImageItem: Identifiable {
+    let id = UUID()
+    let image: UIImage
+}
