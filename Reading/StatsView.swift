@@ -6,6 +6,7 @@ struct StatsView: View {
     @ObservedObject private var stats = ReadingStats.shared
     @State private var range: StatsRange = .week
     @State private var shareItem: ShareImageItem?
+    @State private var wordText = "计算中"
     private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
                                                    (.year, "年"), (.all, "全部")]
 
@@ -51,9 +52,7 @@ struct StatsView: View {
                         statCard(title: "连续阅读", value: "\(stats.currentStreak) 天")
                     }
                     HStack(spacing: 12) {
-                        statCard(title: "阅读字数（估算）",
-                                 value: WordCount.format(WordCount.totalWords(for: store.books)).value
-                                     + " " + WordCount.format(WordCount.totalWords(for: store.books)).unit)
+                        statCard(title: "阅读字数（估算）", value: wordText)
                         statCard(title: "阅读书籍", value: "\(store.books.count) 本")
                     }
 
@@ -86,6 +85,13 @@ struct StatsView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(16)
+            }
+            .onAppear {
+                let books = store.books
+                Task.detached(priority: .utility) {
+                    let result = WordCount.format(WordCount.totalWords(for: books))
+                    await MainActor.run { wordText = result.value + " " + result.unit }
+                }
             }
             .navigationTitle("阅读统计")
             .navigationBarTitleDisplayMode(.inline)
