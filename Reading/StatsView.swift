@@ -232,3 +232,54 @@ struct ShareImageItem: Identifiable {
     let id = UUID()
     let image: UIImage
 }
+
+/// 报告图预览：保存到相册 / 分享
+struct SharePreviewView: View {
+    let image: UIImage
+    @Environment(\.dismiss) private var dismiss
+    @State private var saved = false
+    @State private var showShare = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Image(uiImage: image)
+                    .resizable().scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .padding(16)
+            }
+            .navigationTitle("阅读报告")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭") { dismiss() }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                HStack(spacing: 12) {
+                    Button {
+                        UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+                        saved = true
+                    } label: {
+                        Label(saved ? "已保存" : "保存到相册", systemImage: "square.and.arrow.down")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(saved)
+                    Button {
+                        showShare = true
+                    } label: {
+                        Label("分享", systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .padding(16)
+                .background(.bar)
+            }
+            .sheet(isPresented: $showShare) {
+                ShareSheet(items: [image])
+            }
+        }
+    }
+}
