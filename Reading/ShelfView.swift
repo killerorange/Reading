@@ -108,6 +108,7 @@ struct ShelfView: View {
             }
             }
             .navigationTitle("书架")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .sheet(item: $bookToEdit) { book in
                 EditBookView(book: book)
             }
