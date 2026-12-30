@@ -11,6 +11,11 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section("阅读") {
+                    NavigationLink {
+                        StatsView()
+                    } label: {
+                        Label("阅读统计", systemImage: "chart.bar")
+                    }
                     Picker("外观", selection: $appearance) {
                         Text("浅色").tag("light")
                         Text("深色").tag("dark")
