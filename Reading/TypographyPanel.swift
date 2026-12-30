@@ -3,6 +3,7 @@ import SwiftUI
 /// 排版面板：只对当前书生效，未动的项保持精排原样
 struct TypographyPanel: View {
     @ObservedObject var engine: ReaderEngine
+    @Binding var zoom: Double
     @State private var draft = TypographySettings()
 
     var body: some View {
@@ -18,6 +19,8 @@ struct TypographyPanel: View {
                 .disabled(draft.isDefault)
             }
             FontSection { engine.reloadFont() }
+            Divider()
+            ThemePanel(zoom: $zoom)
             Divider()
             row("字号", value: $draft.fontSize, range: 11...22, step: 0.5, fallback: 13, format: "%.1f")
             row("行距", value: $draft.lineHeight, range: 1.2...2.2, step: 0.05, fallback: 1.7, format: "%.2f")
