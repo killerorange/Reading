@@ -11,6 +11,10 @@ struct ShelfView: View {
     @State private var shelfMessage: String?
     @State private var readingBook: Book?
     @State private var statusFilter: ReadingStatus?
+    @State private var selecting = false
+    @State private var selected: Set<UUID> = []
+    @State private var confirmBatchDelete = false
+    @State private var exportItems: [URL] = []
 
     private var visibleBooks: [Book] {
         let filtered = statusFilter.map { f in store.books.filter { $0.status == f } } ?? store.books
@@ -32,6 +36,21 @@ struct ShelfView: View {
             } catch {
                 shelfMessage = "导出失败：\(error.localizedDescription)"
             }
+        }
+    }
+
+    private func exportSelected() {
+        let books = store.books.filter { selected.contains($0.id) }
+        Task {
+            var urls: [URL] = []
+            for book in books {
+                let extracted = store.extractedDirectory(book)
+                let title = book.title
+                if let url = try? await Task.detached(priority: .userInitiated) {
+                    try BookEditor.exportEPUB(extracted: extracted, title: title)
+                }.value { urls.append(url) }
+            }
+            exportItems = urls
         }
     }
 
@@ -65,6 +84,10 @@ struct ShelfView: View {
                                 statusFilter = status
                             }
                         }
+                        filterChip(selecting ? "取消选择" : "选择", active: selecting) {
+                            selecting.toggle()
+                            if !selecting { selected = [] }
+                        }
                     }
                     .padding(.horizontal, 16)
                 }
@@ -85,8 +108,23 @@ struct ShelfView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: 20) {
                         ForEach(visibleBooks) { book in
-                            Button { readingBook = book } label: {
+                            Button {
+                                if selecting {
+                                    if selected.contains(book.id) { selected.remove(book.id) }
+                                    else { selected.insert(book.id) }
+                                } else { readingBook = book }
+                            } label: {
                                 BookCell(book: book)
+                                    .overlay(alignment: .topTrailing) {
+                                        if selecting {
+                                            Image(systemName: selected.contains(book.id)
+                                                  ? "checkmark.circle.fill" : "circle")
+                                                .font(.title3)
+                                                .foregroundStyle(selected.contains(book.id) ? .blue : .secondary)
+                                                .background(Circle().fill(.white))
+                                                .padding(6)
+                                        }
+                                    }
                             }
                             .buttonStyle(.plain)
                             .contextMenu { bookMenu(book) }
@@ -107,6 +145,33 @@ struct ShelfView: View {
                     .glassEffect(.regular, in: .rect(cornerRadius: 20))
                 }
             }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if selecting {
+                    HStack {
+                        Button("全选") { selected = Set(visibleBooks.map(\.id)) }
+                        Spacer()
+                        Text("已选 \(selected.count) 本").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("导出") { exportSelected() }.disabled(selected.isEmpty)
+                        Button("删除", role: .destructive) { confirmBatchDelete = true }
+                            .disabled(selected.isEmpty)
+                    }
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .glassEffect()
+                    .padding(.horizontal, 16).padding(.bottom, 8)
+                }
+            }
+            .alert("删除选中的 \(selected.count) 本书？", isPresented: $confirmBatchDelete) {
+                Button("删除", role: .destructive) {
+                    for book in store.books where selected.contains(book.id) { store.delete(book) }
+                    selected = []; selecting = false
+                }
+                Button("取消", role: .cancel) {}
+            } message: { Text("将从书架移除，删除后无法恢复") }
+            .sheet(isPresented: Binding(get: { !exportItems.isEmpty },
+                                         set: { if !$0 { exportItems = [] } })) {
+                ShareSheet(items: exportItems)
             }
             .navigationTitle("书架")
             .toolbarTitleDisplayMode(.inlineLarge)
