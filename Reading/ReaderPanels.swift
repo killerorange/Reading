@@ -63,8 +63,8 @@ struct MorePanel: View {
                 .buttonStyle(.plain)
                 Button(action: openTypography) {
                     VStack(spacing: 8) {
-                        Image(systemName: "textformat")
-                            .font(.system(size: 22))
+                        Text("Aa")
+                            .font(.system(size: 24, weight: .semibold, design: .serif))
                             .frame(width: 56, height: 56)
                             .background(Color(.secondarySystemBackground), in: Circle())
                             .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
