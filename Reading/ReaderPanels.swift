@@ -45,6 +45,7 @@ struct ThemePanel: View {
 struct MorePanel: View {
     let openSearch: () -> Void
     let openTypography: () -> Void
+    let openFont: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -69,6 +70,17 @@ struct MorePanel: View {
                             .background(Color(.secondarySystemBackground), in: Circle())
                             .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
                         Text("排版").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                Button(action: openFont) {
+                    VStack(spacing: 8) {
+                        Image(systemName: "textformat.alt")
+                            .font(.system(size: 22))
+                            .frame(width: 56, height: 56)
+                            .background(Color(.secondarySystemBackground), in: Circle())
+                            .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+                        Text("字体").font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .buttonStyle(.plain)
