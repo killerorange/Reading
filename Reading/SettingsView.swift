@@ -12,12 +12,10 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section {
-                    PageHeader(title: "设置")
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
                     ProfileCard()
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
                 Section("书籍") {
                     Button {
@@ -64,7 +62,7 @@ struct SettingsView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("设置")
             .sheet(isPresented: $showImporter) {
                 DocumentPicker { urls in
                     for url in urls { store.importEPUB(from: url) }
