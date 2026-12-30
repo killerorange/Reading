@@ -227,7 +227,7 @@ struct StatsView: View {
                 ForEach(Array(bars.enumerated()), id: \.offset) { index, bar in
                     VStack(spacing: 4) {
                         RoundedRectangle(cornerRadius: 3)
-                            .fill(selectedBar == index ? Color.orange
+                            .fill(selectedBar == index ? Color.primary
                                   : (bar.seconds > 0 ? Color.accentColor : Color(.systemGray5)))
                             .frame(height: max(3, 110 * CGFloat(bar.seconds) / CGFloat(maxSeconds)))
                         if bars.count <= 14 {
