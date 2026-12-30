@@ -74,6 +74,8 @@ struct StatsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
+                    analysisSection
+
                     Text("累计阅读 \(format(stats.totalSeconds)) · 最长连续 \(stats.longestStreak) 天")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -92,6 +94,34 @@ struct StatsView: View {
             .sheet(item: $shareItem) { item in
                 ShareSheet(items: [item.image])
             }
+    }
+
+    private var analysisSection: some View {
+        let days = max(1, stats.daily(in: interval).filter { $0.seconds >= 60 }.count)
+        let average = total / days
+        let length = interval.duration
+        let previous = DateInterval(start: interval.start.addingTimeInterval(-length), duration: length)
+        let previousTotal = stats.total(in: previous)
+        let change: String = {
+            if range == .all { return "—" }
+            if previousTotal == 0 { return total > 0 ? "新高" : "—" }
+            let pct = Int((Double(total - previousTotal) / Double(previousTotal) * 100).rounded())
+            return pct >= 0 ? "+\(pct)%" : "\(pct)%"
+        }()
+        let topShare = ranking.first.map {
+            total > 0 ? "\($0.title) 占 \(Int((Double($0.seconds) / Double(total) * 100).rounded()))%" : "—"
+        } ?? "—"
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("阅读分析").font(.headline)
+            HStack(spacing: 12) {
+                statCard(title: "日均阅读", value: format(average))
+                statCard(title: "较上期", value: change)
+                statCard(title: "连续阅读", value: "\(stats.currentStreak) 天")
+            }
+            Text("读得最久：\(topShare)")
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func share() {
