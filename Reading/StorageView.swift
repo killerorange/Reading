@@ -17,6 +17,9 @@ struct StorageView: View {
                 row("书籍文件", format(sizes["books"] ?? 0))
                 row("编辑备份", format(sizes["backups"] ?? 0))
                 row("本地数据", format(sizes["data"] ?? 0))
+                    if (sizes["orphan"] ?? 0) > 0 {
+                        row("未关联文件", format(sizes["orphan"] ?? 0))
+                    }
             }
             Section("每本书") {
                 ForEach(store.books) { book in
@@ -86,6 +89,18 @@ struct StorageView: View {
         var result: [String: Int64] = [:]
         let booksDir = documents.appendingPathComponent("Books")
         result["books"] = directorySize(booksDir)
+        let registered = Set(store.books.map { $0.id.uuidString })
+        var orphan: Int64 = 0
+        for child in (try? FileManager.default.contentsOfDirectory(at: booksDir, includingPropertiesForKeys: nil)) ?? []
+        where !registered.contains(child.lastPathComponent) {
+            orphan += directorySize(child)
+        }
+        // 已有书籍的原始 EPUB 副本也算可清理
+        for book in store.books {
+            let epub = booksDir.appendingPathComponent(book.id.uuidString).appendingPathComponent("book.epub")
+            orphan += Int64((try? epub.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        }
+        result["orphan"] = orphan
         var backups: Int64 = 0
         for book in store.books {
             let dir = booksDir.appendingPathComponent(book.id.uuidString)
@@ -99,6 +114,20 @@ struct StorageView: View {
             return sum + Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
         }
         sizes = result
+    }
+
+    private func clearOrphans() {
+        let booksDir = documents.appendingPathComponent("Books")
+        let registered = Set(store.books.map { $0.id.uuidString })
+        for child in (try? FileManager.default.contentsOfDirectory(at: booksDir, includingPropertiesForKeys: nil)) ?? []
+        where !registered.contains(child.lastPathComponent) {
+            try? FileManager.default.removeItem(at: child)
+        }
+        for book in store.books {
+            let epub = booksDir.appendingPathComponent(book.id.uuidString).appendingPathComponent("book.epub")
+            try? FileManager.default.removeItem(at: epub)
+        }
+        measure()
     }
 
     private func clearBackups() {
