@@ -23,6 +23,13 @@ struct SettingsView: View {
                         Label("导入书籍", systemImage: "plus.circle")
                     }
                 }
+                Section("存储") {
+                    NavigationLink {
+                        StorageView()
+                    } label: {
+                        Label("存储管理", systemImage: "internaldrive")
+                    }
+                }
                 Section("阅读") {
                     Picker("外观", selection: $appearance) {
                         Text("浅色").tag("light")
