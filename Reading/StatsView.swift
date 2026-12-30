@@ -5,6 +5,7 @@ struct StatsView: View {
     @EnvironmentObject private var store: LibraryStore
     @ObservedObject private var stats = ReadingStats.shared
     @State private var range: StatsRange = .week
+    @State private var shareItem: ShareImageItem?
     private let ranges: [(StatsRange, String)] = [(.day, "日"), (.week, "周"), (.month, "月"),
                                                    (.year, "年"), (.all, "全部")]
 
@@ -80,6 +81,43 @@ struct StatsView: View {
             }
             .navigationTitle("阅读统计")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { share() } label: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("分享阅读报告")
+                }
+            }
+            .sheet(item: $shareItem) { item in
+                ShareSheet(items: [item.image])
+            }
+    }
+
+    private func share() {
+        let rangeName = ranges.first { $0.0 == range }?.1 ?? ""
+        let formatter = DateFormatter()
+        formatter.dateFormat = "M月d日"
+        let title: String
+        switch range {
+        case .day: title = "今日 · \(formatter.string(from: interval.start))"
+        case .all: title = "全部阅读"
+        default:
+            let end = interval.end.addingTimeInterval(-1)
+            title = "本\(rangeName) · \(formatter.string(from: interval.start)) – \(formatter.string(from: end))"
+        }
+        let card = StatsShareCard(
+            rangeTitle: title,
+            totalText: format(total),
+            daysText: "阅读 \(stats.readingDayCount) 天 · 连续阅读 \(stats.currentStreak) 天",
+            bars: bars,
+            ranking: ranking.prefix(3).map { ($0.title, format($0.seconds)) },
+            footer: "累计阅读 \(format(stats.totalSeconds)) · 慢慢读，比较快")
+        let renderer = ImageRenderer(content: card)
+        renderer.scale = 3
+        if let image = renderer.uiImage {
+            shareItem = ShareImageItem(image: image)
+        }
     }
 
     private func statCard(title: String, value: String) -> some View {
