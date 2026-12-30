@@ -259,11 +259,6 @@ struct ShelfView: View {
                                     } label: {
                                         Label("查找替换（删广告/改错字）", systemImage: "magnifyingglass")
                                     }
-                                    Button {
-                                        export(book)
-                                    } label: {
-                                        Label("导出 EPUB", systemImage: "square.and.arrow.up")
-                                    }
                                     if BookEditor.hasBackups(extracted: store.extractedDirectory(book)) {
                                         Button {
                                             let n = BookEditor.restore(extracted: store.extractedDirectory(book))
@@ -271,11 +266,6 @@ struct ShelfView: View {
                                         } label: {
                                             Label("还原编辑", systemImage: "arrow.uturn.backward")
                                         }
-                                    }
-                                    Button(role: .destructive) {
-                                        bookToDelete = book
-                                    } label: {
-                                        Label("删除", systemImage: "trash")
                                     }
                                     }
 
