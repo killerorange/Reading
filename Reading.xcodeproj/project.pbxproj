@@ -128,6 +128,8 @@
 		AA0000000000000000000234 /* StatsShareCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StatsShareCard.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000235 /* StorageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StorageView.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000236 /* WordCount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WordCount.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000237 /* CoverEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CoverEditor.swift"; sourceTree = "<group>"; };
+		AA0000000000000000000238 /* FontPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontPanel.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
