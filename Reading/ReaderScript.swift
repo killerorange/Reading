@@ -67,7 +67,7 @@ function baseStyles(fontBase, fontFile) {
   base.textContent =
     `@font-face{font-family:"BookSong";src:url("${fontBase}BookSong.woff2") format("woff2");}` +
     `@font-face{font-family:"BookKai";src:url("${fontBase}BookKai.woff2") format("woff2");}` +
-    (fontFile ? `@font-face{font-family:"BookCustom";src:url("${fontBase}${fontFile}");}` : '') +
+    (fontFile ? `@font-face{font-family:"BookCustom";src:url("${fontBase}${encodeURIComponent(fontFile)}");}` : '') +
     'body{color:#333;}';
   head.insertBefore(base, head.firstChild);   // 放最前，书自带颜色优先
 }
