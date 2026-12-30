@@ -132,7 +132,14 @@ final class LibraryStore: ObservableObject {
         let epubCopy = directory.appendingPathComponent("book.epub")
         try fm.copyItem(at: sourceURL, to: epubCopy)
         try ZipArchive.extract(epubCopy, to: extracted)
-        let info = try EPUBParser.parse(root: extracted, key: id.uuidString)
+        let info: EPUBBook
+        do {
+            info = try EPUBParser.parse(root: extracted, key: id.uuidString)
+        } catch {
+            try? fm.removeItem(at: directory)
+            throw error
+        }
+        try? fm.removeItem(at: epubCopy)   // 只留解压版，省一份原件
         let coverPath = info.coverURL.map { url -> String in
             let rootPath = extracted.standardizedFileURL.path + "/"
             let path = url.standardizedFileURL.path
