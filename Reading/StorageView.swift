@@ -18,7 +18,7 @@ struct StorageView: View {
                 row("编辑备份", format(sizes["backups"] ?? 0))
                 row("本地数据", format(sizes["data"] ?? 0))
                     if (sizes["orphan"] ?? 0) > 0 {
-                        row("未关联文件", format(sizes["orphan"] ?? 0))
+                        row("可清理的残留文件", format(sizes["orphan"] ?? 0))
                     }
             }
             Section("每本书") {
