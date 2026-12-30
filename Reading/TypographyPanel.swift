@@ -31,7 +31,6 @@ struct TypographyPanel: View {
                 FontSection { engine.reloadFont() }
             } else if tab == "主题" {
                 ThemePanel(zoom: $zoom)
-                Spacer()
             } else {
             row("字号", value: $draft.fontSize, range: 11...22, step: 0.5, fallback: 13, format: "%.1f")
             row("行距", value: $draft.lineHeight, range: 1.2...2.2, step: 0.05, fallback: 1.7, format: "%.2f")
@@ -44,6 +43,7 @@ struct TypographyPanel: View {
             }
             }
             .id(tab)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .transaction { $0.animation = nil }
         }
         .padding(20)
