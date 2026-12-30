@@ -10,7 +10,7 @@ struct TypographyPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("排版").font(.headline)
+                Text("阅读设置").font(.headline)
                 Spacer()
                 Button("恢复默认") {
                     draft = TypographySettings()
