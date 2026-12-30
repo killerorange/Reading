@@ -2,6 +2,8 @@ import SwiftUI
 
 /// 阅读报告分享图（按当前统计范围生成）
 struct StatsShareCard: View {
+    let avatar: UIImage?
+    let nickname: String
     let rangeTitle: String
     let totalText: String
     let daysText: String
@@ -12,19 +14,23 @@ struct StatsShareCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(Color.white)
-                        .overlay(RoundedRectangle(cornerRadius: 14)
-                            .stroke(Color.black.opacity(0.08)))
-                    Text("阅").font(.system(size: 30, weight: .bold))
-                        .foregroundStyle(Color.accentColor)
-                    Circle().fill(Color.orange).frame(width: 10, height: 10)
-                        .offset(x: 16, y: 16)
+                Group {
+                    if let avatar {
+                        Image(uiImage: avatar).resizable().scaledToFill()
+                    } else {
+                        ZStack {
+                            Circle().fill(Color(.secondarySystemBackground))
+                            Text("阅").font(.system(size: 26, weight: .bold))
+                                .foregroundStyle(Color.accentColor)
+                            Circle().fill(Color.orange).frame(width: 10, height: 10)
+                                .offset(x: 16, y: 16)
+                        }
+                    }
                 }
                 .frame(width: 56, height: 56)
+                .clipShape(Circle())
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("橘读阅读报告").font(.title3.weight(.bold))
+                    Text("\(nickname)的阅读报告").font(.title3.weight(.bold))
                     Text(rangeTitle).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
