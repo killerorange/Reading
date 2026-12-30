@@ -108,9 +108,9 @@ private struct ReaderContent: View {
                     Spacer()
                     HStack {
                         barButton("目录", "list.bullet") { showTOC = true }
-                        barButton("深色", dark ? "sun.max" : "moon") { toggleDark() }
-                        barButton("主题", "textformat.size") { showTheme = true }
-                        barButton("更多", "ellipsis.circle") { showMore = true }
+                        barButton("深浅", dark ? "sun.max" : "moon") { toggleDark() }
+                        barButton("搜索", "magnifyingglass") { showSearch = true }
+                        barButton("排版", "textformat") { showTypography = true }
                     }
                     .padding(.vertical, 8)
                     .glassEffect()
@@ -136,8 +136,8 @@ private struct ReaderContent: View {
                 .preferredColorScheme(dark ? .dark : .light)
         }
         .sheet(isPresented: $showTypography) {
-            TypographyPanel(engine: engine)
-                .presentationDetents([.height(460)])
+            TypographyPanel(engine: engine, zoom: $zoom)
+                .presentationDetents([.height(640)])
                 .preferredColorScheme(dark ? .dark : .light)
         }
         .sheet(isPresented: $showSearch) {
