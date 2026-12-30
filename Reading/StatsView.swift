@@ -278,7 +278,7 @@ struct StatsView: View {
                             .fill(bar.seconds > 0 ? Color.accentColor : Color(.systemGray5))
                             .frame(height: max(3, 110 * CGFloat(bar.seconds) / CGFloat(maxSeconds)))
                         if bars.count <= 14 {
-                            Text(bar.label).font(.caption2).foregroundStyle(.secondary)
+                            Text(bar.label).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6).fixedSize(horizontal: true, vertical: false)
                         }
                     }
                     .frame(maxWidth: .infinity)
