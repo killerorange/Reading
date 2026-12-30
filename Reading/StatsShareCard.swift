@@ -73,7 +73,7 @@ struct StatsShareCard: View {
                               ? Color.accentColor : Color.accentColor.opacity(0.35))
                         .frame(height: max(6, 110 * CGFloat(bar.seconds) / CGFloat(maxSeconds)))
                     if bars.count <= 14 {
-                        Text(bar.label).font(.caption2).foregroundStyle(.secondary)
+                        Text(bar.label).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.6).fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .frame(maxWidth: .infinity)
