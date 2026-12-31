@@ -11,6 +11,7 @@ struct ShelfView: View {
     @State private var shelfMessage: String?
     @State private var readingBook: Book?
     @State private var statusFilter: ReadingStatus?
+    @State private var showPrivate = false
     @State private var selecting = false
     @State private var selected: Set<UUID> = []
     @State private var confirmBatchDelete = false
@@ -19,7 +20,8 @@ struct ShelfView: View {
     @AppStorage("shelf.listMode") private var listMode = false
 
     private var visibleBooks: [Book] {
-        let filtered = statusFilter.map { f in store.books.filter { $0.status == f } } ?? store.books
+        let pool = store.books.filter { showPrivate ? $0.isPrivate : !$0.isPrivate }
+        let filtered = statusFilter.map { f in pool.filter { $0.status == f } } ?? pool
         if statusFilter == .reading {
             return filtered.sorted { ($0.lastReadAt ?? .distantPast) > ($1.lastReadAt ?? .distantPast) }
         }
@@ -70,7 +72,7 @@ struct ShelfView: View {
         case .want?: return "没有想读的书\n新导入的书会出现在这里"
         case .reading?: return "没有在读的书\n打开一本书就会变为在读"
         case .finished?: return "还没有读完的书\n读到最后一页会自动归到这里"
-        case nil: return "这里还没有书"
+        case nil: return showPrivate ? "私密书架还是空的\n长按书籍可加入" : "这里还没有书"
         }
     }
 
@@ -118,6 +120,9 @@ struct ShelfView: View {
                           systemImage: listMode ? "square.grid.2x2" : "list.bullet")
                 }
                 Button { showImporter = true } label: { Label("导入书籍", systemImage: "plus.circle") }
+                Button { showPrivate.toggle() } label: {
+                    Label(showPrivate ? "返回书架" : "私密书架", systemImage: showPrivate ? "books.vertical" : "lock")
+                }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.subheadline.weight(.bold))
@@ -290,6 +295,12 @@ struct ShelfView: View {
                                         } label: {
                                             Label("还原编辑", systemImage: "arrow.uturn.backward")
                                         }
+                                    }
+                                    Button {
+                                        store.setPrivate(bookID: book.id, isPrivate: !book.isPrivate)
+                                    } label: {
+                                        Label(book.isPrivate ? "移出私密书架" : "加入私密书架",
+                                              systemImage: book.isPrivate ? "lock.open" : "lock")
                                     }
                                     Button(role: .destructive) {
                                         bookToDelete = book
