@@ -123,13 +123,7 @@ final class ReadingTests: XCTestCase {
     // MARK: - TXT 分章 + GBK
 
     func testTXTImportChaptersGBK() throws {
-        let text = """
-        前言部分内容
-        第1章 开始
-        第一章正文甲
-        第2章 继续
-        第二章正文乙
-        """
+        let text = "前言部分内容\n第1章 开始\n正文甲内容\n第2章 继续\n正文乙内容\n"
         let encoding = String.Encoding(rawValue:
             CFStringConvertEncodingToNSStringEncoding(
                 CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
@@ -146,7 +140,7 @@ final class ReadingTests: XCTestCase {
             .appendingPathComponent("extracted")
         let chapter2 = try String(contentsOf: extracted.appendingPathComponent(book.spine[2]),
                                   encoding: .utf8)
-        XCTAssertTrue(chapter2.contains("第二章正文乙"))
+        XCTAssertTrue(chapter2.contains("正文乙内容"))
         // OPF/nav 齐全（TXT 目录修复防复发）
         XCTAssertTrue(FileManager.default.fileExists(
             atPath: extracted.appendingPathComponent("content.opf").path))
