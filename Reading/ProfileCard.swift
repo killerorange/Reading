@@ -67,7 +67,7 @@ struct ProfileCard: View {
                 HStack(spacing: 0) {
                     statItem(value: durationValue, unit: durationUnit, label: "阅读时长")
                     divider
-                    statItem(value: "\(store.books.count)", unit: "本", label: "阅读书籍")
+                    statItem(value: "\(stats.recordedBookKeys.count)", unit: "本", label: "阅读书籍")
                     divider
                     statItem(value: "\(stats.readingDayCount)", unit: "天", label: "阅读天数")
                     divider
@@ -81,7 +81,8 @@ struct ProfileCard: View {
         .padding(.top, 8)
         .onAppear {
             if avatar == nil { avatar = UIImage(contentsOfFile: avatarURL.path) }
-            let books = store.books
+            let keys = stats.recordedBookKeys
+                let books = store.books.filter { keys.contains($0.id.uuidString) }
             Task.detached(priority: .userInitiated) {
                 let result = WordCount.format(WordCount.totalWords(for: books))
                 await MainActor.run { wordText = result }
