@@ -1,4 +1,5 @@
 import SwiftUI
+import LocalAuthentication
 
 struct ShelfView: View {
     @EnvironmentObject private var store: LibraryStore
@@ -120,7 +121,9 @@ struct ShelfView: View {
                           systemImage: listMode ? "square.grid.2x2" : "list.bullet")
                 }
                 Button { showImporter = true } label: { Label("导入书籍", systemImage: "plus.circle") }
-                Button { showPrivate.toggle() } label: {
+                Button {
+                    if showPrivate { showPrivate = false } else { unlockPrivate() }
+                } label: {
                     Label(showPrivate ? "返回书架" : "私密书架", systemImage: showPrivate ? "books.vertical" : "lock")
                 }
             } label: {
@@ -257,6 +260,19 @@ struct ShelfView: View {
         }
     }
 
+
+    private func unlockPrivate() {
+        let context = LAContext()
+        var error: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+            shelfMessage = "设备未设置密码，无法打开私密书架"
+            return
+        }
+        context.evaluatePolicy(.deviceOwnerAuthentication,
+                               localizedReason: "打开私密书架") { success, _ in
+            DispatchQueue.main.async { if success { showPrivate = true } }
+        }
+    }
 
     @ViewBuilder
     private func bookMenu(_ book: Book) -> some View {
