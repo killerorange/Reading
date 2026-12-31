@@ -98,7 +98,7 @@ struct StatsView: View {
                     }
                     HStack(spacing: 12) {
                         statCard(title: "阅读字数", value: wordText)
-                        statCard(title: "阅读书籍", value: "\(store.books.count) 本")
+                        statCard(title: "阅读书籍", value: "\(stats.recordedBookKeys.count) 本")
                     }
 
                     if bars.contains(where: { $0.seconds > 0 }) {
@@ -153,7 +153,8 @@ struct StatsView: View {
                 }
             }
             .onAppear {
-                let books = store.books
+                let keys = stats.recordedBookKeys
+                let books = store.books.filter { keys.contains($0.id.uuidString) }
                 Task.detached(priority: .userInitiated) {
                     let result = WordCount.format(WordCount.totalWords(for: books))
                     await MainActor.run { wordText = result.value + " " + result.unit }
