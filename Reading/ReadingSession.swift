@@ -65,7 +65,7 @@ final class ReadingSession: NSObject {
         guard let start = segmentStart else { return }
         let now = Date()
         let end = min(now, lastActivity.addingTimeInterval(Self.idleLimit))
-        if end > start { ReadingStats.shared.add(bookKey: bookKey, title: title, from: start, to: end) }
+        if end > start, !PrivateBooks.contains(bookKey) { ReadingStats.shared.add(bookKey: bookKey, title: title, from: start, to: end) }
         segmentStart = now
     }
 }
