@@ -56,6 +56,11 @@ final class ReadingStats: ObservableObject {
         }
     }
 
+    /// 有阅读记录的书籍键（字数/书籍数按记录口径）
+    var recordedBookKeys: Set<String> {
+        Set(data.days.values.flatMap { $0.keys })
+    }
+
     func deleteBookRecord(_ bookKey: String) {
         for day in Array(working.days.keys) {
             working.days[day]?.removeValue(forKey: bookKey)
