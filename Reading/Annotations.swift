@@ -109,8 +109,9 @@ final class AnnotationStore: ObservableObject {
     private let folder: URL
     private var covers: [String: UIImage] = [:]
 
-    private init() {
-        folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    /// 测试注入临时目录；生产走 shared 默认路径
+    init(folderURL: URL? = nil) {
+        folder = folderURL ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Annotations", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
