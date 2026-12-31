@@ -46,7 +46,6 @@ struct ProfileCard: View {
                 } label: {
                     HStack(spacing: 6) {
                         Text(name).font(.title.weight(.bold)).foregroundStyle(.primary)
-                        Image(systemName: "pencil").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 .buttonStyle(.plain)
