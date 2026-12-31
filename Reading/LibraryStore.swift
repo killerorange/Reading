@@ -78,6 +78,7 @@ final class LibraryStore: ObservableObject {
     }
 
     private func save() {
+        PrivateBooks.sync(from: books)
         guard let data = try? JSONEncoder().encode(books) else { return }
         try? data.write(to: indexURL, options: .atomic)
     }
@@ -258,6 +259,13 @@ final class LibraryStore: ObservableObject {
     }
 
     /// 长按手动标记想读/在读/已读；传 nil 恢复自动判定。
+    func setPrivate(bookID: UUID, isPrivate: Bool) {
+        guard let index = books.firstIndex(where: { $0.id == bookID }) else { return }
+        books[index].isPrivate = isPrivate
+        if isPrivate { ReadingStats.shared.deleteBookRecord(bookID.uuidString) }
+        save()
+    }
+
     func setStatus(bookID: UUID, status: ReadingStatus?) {
         guard let index = books.firstIndex(where: { $0.id == bookID }) else { return }
         books[index].manualStatus = status
