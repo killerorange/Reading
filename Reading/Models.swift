@@ -27,6 +27,8 @@ struct Book: Codable, Identifiable, Hashable {
     var manualStatus: ReadingStatus?
     /// 第一次读到末页的时间；之后往回翻仍算已读
     var finishedAt: Date?
+    /// 私密书架：不出现在书架、不记录统计
+    var isPrivate: Bool = false
 
     /// 停在最后一章的最后一页。要求打开过：新书的默认值在单章书上也像是“末页”
     var isAtEnd: Bool {
@@ -61,4 +63,15 @@ struct TOCItem: Codable, Hashable, Identifiable {
     /// 相对解压目录的路径，可带 #fragment
     var href: String
     var level: Int
+}
+
+/// 私密书籍键集合（供计时层判断，不记录统计）
+enum PrivateBooks {
+    private static let key = "private.bookKeys"
+    static func contains(_ bookKey: String) -> Bool {
+        (UserDefaults.standard.stringArray(forKey: key) ?? []).contains(bookKey)
+    }
+    static func sync(from books: [Book]) {
+        UserDefaults.standard.set(books.filter(\.isPrivate).map { $0.id.uuidString }, forKey: key)
+    }
 }
