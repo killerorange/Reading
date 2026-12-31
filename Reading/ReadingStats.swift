@@ -46,10 +46,15 @@ final class ReadingStats: ObservableObject {
         return c
     }
 
-    private init() {
-        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        file = folder.appendingPathComponent("reading-stats.json")
+    /// 测试注入临时文件；生产走 shared 默认路径
+    init(fileURL: URL? = nil) {
+        if let fileURL {
+            file = fileURL
+        } else {
+            let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            file = folder.appendingPathComponent("reading-stats.json")
+        }
         if let raw = try? Data(contentsOf: file), let saved = try? JSONDecoder().decode(Storage.self, from: raw) {
             data = saved
             working = saved
