@@ -37,6 +37,10 @@ struct StorageView: View {
                 }
             }
             Section {
+                Button(role: .destructive) { clearOrphans() } label: {
+                    Label("清理残留文件（\(format(sizes["orphan"] ?? 0))）", systemImage: "trash")
+                }
+                .disabled((sizes["orphan"] ?? 0) == 0)
                 Button(role: .destructive) {
                     confirmClearBackups = true
                 } label: {
