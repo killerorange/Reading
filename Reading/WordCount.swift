@@ -13,8 +13,8 @@ enum WordCount {
         UserDefaults.standard.string(forKey: "wordcount.totalText")
     }
 
-    static func totalWords(for books: [Book], documentsURL: URL? = nil) -> Int {
-        let total = books.reduce(0) { sum, book in sum + readWords(book, documentsURL: documentsURL) }
+    static func totalWords(for books: [Book]) -> Int {
+        let total = books.reduce(0) { sum, book in sum + readWords(book) }
         let formatted = format(total)
         UserDefaults.standard.set("\(formatted.value) \(formatted.unit)",
                                   forKey: "wordcount.totalText")
@@ -28,9 +28,9 @@ enum WordCount {
         return ("\(words)", "字")
     }
 
-    private static func readWords(_ book: Book, documentsURL: URL? = nil) -> Int {
+    private static func readWords(_ book: Book) -> Int {
         guard book.lastReadAt != nil, !book.spine.isEmpty else { return 0 }
-        let chapters = chapterWords(book, documentsURL: documentsURL)
+        let chapters = chapterWords(book)
         guard !chapters.isEmpty else { return 0 }
         if book.isAtEnd { return chapters.reduce(0, +) }
         let index = min(max(book.spineIndex, 0), chapters.count - 1)
@@ -39,13 +39,13 @@ enum WordCount {
         return finished + Int(Double(chapters[index]) * min(1, ratio))
     }
 
-    private static func cacheURL(_ documentsURL: URL?) -> URL {
-        (documentsURL ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
+    private static func cacheURL() -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("wordcounts.json")
     }
 
-    private static func chapterWords(_ book: Book, documentsURL: URL? = nil) -> [Int] {
-        let documents = documentsURL ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    private static func chapterWords(_ book: Book) -> [Int] {
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let extracted = documents.appendingPathComponent("Books/\(book.id.uuidString)/extracted")
         // 指纹：各章文件大小+修改时间，编辑后自动失效
         var fingerprint = ""
@@ -55,7 +55,7 @@ enum WordCount {
             fingerprint += "\(values?.fileSize ?? 0)-\(Int(values?.contentModificationDate?.timeIntervalSince1970 ?? 0));"
         }
         var cache: [String: Entry] = [:]
-        if let data = try? Data(contentsOf: cacheURL(documentsURL)),
+        if let data = try? Data(contentsOf: cacheURL()),
            let decoded = try? JSONDecoder().decode([String: Entry].self, from: data) {
             cache = decoded
         }
@@ -69,7 +69,7 @@ enum WordCount {
         }
         cache[book.id.uuidString] = Entry(fingerprint: fingerprint, chapters: chapters)
         if let data = try? JSONEncoder().encode(cache) {
-            try? data.write(to: cacheURL(documentsURL), options: .atomic)
+            try? data.write(to: cacheURL(), options: .atomic)
         }
         return chapters
     }
