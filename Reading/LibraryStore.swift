@@ -24,20 +24,17 @@ final class LibraryStore: ObservableObject {
         var finishedAt: Date?   // 期间到过末页就记下，往回翻也不丢
     }
 
-    /// 测试注入临时目录；生产为沙盒 Documents
-    let documentsOverride: URL?
     let stats: ReadingStats
     var documentsURL: URL {
-        documentsOverride ?? fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
 
     private var indexURL: URL {
         documentsURL.appendingPathComponent("books.json")
     }
 
-    init(documentsURL: URL? = nil, stats: ReadingStats = .shared) {
-        documentsOverride = documentsURL
-        self.stats = stats
+    init() {
+        self.stats = .shared
         load()
         resignWatch = NotificationCenter.default
             .publisher(for: UIApplication.willResignActiveNotification)
@@ -161,7 +158,7 @@ final class LibraryStore: ObservableObject {
                     spine: info.spine.map(\.path), toc: toc, addedAt: Date())
     }
 
-    nonisolated static func doImportTXT(from sourceURL: URL, documentsURL: URL, title: String) throws -> Book {
+    private nonisolated static func doImportTXT(from sourceURL: URL, documentsURL: URL, title: String) throws -> Book {
         let fm = FileManager.default
         let raw = try Data(contentsOf: sourceURL)
         let text = String(data: raw, encoding: .utf8)
@@ -286,12 +283,6 @@ final class LibraryStore: ObservableObject {
         books[index].lastReadAt = meta.lastReadAt
         books[index].manualStatus = meta.manualStatus
         books[index].finishedAt = meta.finishedAt
-        save()
-    }
-
-    /// 自动测试种子：直接塞一本书进书架（仅 UI 测试启动参数触发）
-    func seedForUITest(_ book: Book) {
-        books = [book]
         save()
     }
 
