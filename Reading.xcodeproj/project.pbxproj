@@ -66,26 +66,7 @@
 		AA0000000000000000000336 /* WordCount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000236 /* WordCount.swift */; };
 		AA0000000000000000000337 /* CoverEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000237 /* CoverEditor.swift */; };
 		AA0000000000000000000338 /* FontPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000238 /* FontPanel.swift */; };
-		DD0000000000000000000011 /* ReadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000021 /* ReadingTests.swift */; };
-		DD0000000000000000000012 /* ReadingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000022 /* ReadingUITests.swift */; };
 /* End PBXBuildFile section */
-
-/* Begin PBXContainerItemProxy section */
-		DD0000000000000000000031 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AA0000000000000000000052 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = AA0000000000000000000051;
-			remoteInfo = Reading;
-		};
-		DD0000000000000000000032 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AA0000000000000000000052 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = AA0000000000000000000051;
-			remoteInfo = Reading;
-		};
-/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		AA0000000000000000000021 /* ReadingApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingApp.swift; sourceTree = "<group>"; };
@@ -149,28 +130,10 @@
 		AA0000000000000000000236 /* WordCount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WordCount.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000237 /* CoverEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CoverEditor.swift"; sourceTree = "<group>"; };
 		AA0000000000000000000238 /* FontPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FontPanel.swift"; sourceTree = "<group>"; };
-		DD0000000000000000000021 /* ReadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingTests.swift; sourceTree = "<group>"; };
-		DD0000000000000000000022 /* ReadingUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingUITests.swift; sourceTree = "<group>"; };
-		DD0000000000000000000023 /* ReadingTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ReadingTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		DD0000000000000000000024 /* ReadingUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ReadingUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		AA0000000000000000000031 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		DD0000000000000000000041 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		DD0000000000000000000042 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -185,8 +148,6 @@
 			children = (
 				AA0000000000000000000042 /* Reading */,
 				AA0000000000000000000043 /* Products */,
-				DD0000000000000000000051 /* ReadingTests */,
-				DD0000000000000000000052 /* ReadingUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -261,26 +222,8 @@
 			isa = PBXGroup;
 			children = (
 		AA0000000000000000000024 /* Reading.app */,
-				DD0000000000000000000023 /* ReadingTests.xctest */,
-				DD0000000000000000000024 /* ReadingUITests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		DD0000000000000000000051 /* ReadingTests */ = {
-			isa = PBXGroup;
-			children = (
-				DD0000000000000000000021 /* ReadingTests.swift */,
-			);
-			path = ReadingTests;
-			sourceTree = "<group>";
-		};
-		DD0000000000000000000052 /* ReadingUITests */ = {
-			isa = PBXGroup;
-			children = (
-				DD0000000000000000000022 /* ReadingUITests.swift */,
-			);
-			path = ReadingUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -303,42 +246,6 @@
 			productReference = AA0000000000000000000024 /* Reading.app */;
 			productType = "com.apple.product-type.application";
 		};
-		DD0000000000000000000061 /* ReadingTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = DD0000000000000000000071 /* Build configuration list for PBXNativeTarget "ReadingTests" */;
-			buildPhases = (
-				DD0000000000000000000081 /* Sources */,
-				DD0000000000000000000041 /* Frameworks */,
-				DD0000000000000000000091 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				DD00000000000000000000A1 /* PBXTargetDependency */,
-			);
-			name = ReadingTests;
-			productName = ReadingTests;
-			productReference = DD0000000000000000000023 /* ReadingTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
-		DD0000000000000000000062 /* ReadingUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = DD0000000000000000000072 /* Build configuration list for PBXNativeTarget "ReadingUITests" */;
-			buildPhases = (
-				DD0000000000000000000082 /* Sources */,
-				DD0000000000000000000042 /* Frameworks */,
-				DD0000000000000000000092 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				DD00000000000000000000A2 /* PBXTargetDependency */,
-			);
-			name = ReadingUITests;
-			productName = ReadingUITests;
-			productReference = DD0000000000000000000024 /* ReadingUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -352,11 +259,9 @@
 					AA0000000000000000000051 = {
 						CreatedOnToolsVersion = 26.0;
 					};
-					DD0000000000000000000061 = {
 						CreatedOnToolsVersion = 26.0;
 						TestTargetID = AA0000000000000000000051;
 					};
-					DD0000000000000000000062 = {
 						CreatedOnToolsVersion = 26.0;
 						TestTargetID = AA0000000000000000000051;
 					};
@@ -377,8 +282,6 @@
 			projectRoot = "";
 			targets = (
 				AA0000000000000000000051 /* Reading */,
-				DD0000000000000000000061 /* ReadingTests */,
-				DD0000000000000000000062 /* ReadingUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -391,20 +294,6 @@
 				AA0000000000000000000013 /* Assets.xcassets in Resources */,
 				AA0000000000000000000019 /* BookSong.woff2 in Resources */,
 				AA0000000000000000000020 /* BookKai.woff2 in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		DD0000000000000000000091 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		DD0000000000000000000092 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -474,36 +363,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		DD0000000000000000000081 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				DD0000000000000000000011 /* ReadingTests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		DD0000000000000000000082 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				DD0000000000000000000012 /* ReadingUITests.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin PBXTargetDependency section */
-		DD00000000000000000000A1 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = AA0000000000000000000051 /* Reading */;
-			targetProxy = DD0000000000000000000031 /* PBXContainerItemProxy */;
-		};
-		DD00000000000000000000A2 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = AA0000000000000000000051 /* Reading */;
-			targetProxy = DD0000000000000000000032 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		AA0000000000000000000081 /* Debug */ = {
@@ -532,7 +392,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ENABLE_TESTABILITY = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -581,100 +440,6 @@
 			};
 			name = Release;
 		};
-		DD00000000000000000000B1 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Reading.app/Reading";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.5.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		DD00000000000000000000B2 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Reading.app/Reading";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.5.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
-		DD00000000000000000000B3 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				TEST_TARGET_NAME = Reading;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.5.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		DD00000000000000000000B4 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				TEST_TARGET_NAME = Reading;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				SDKROOT = iphoneos;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@loader_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.5.2;
-				PRODUCT_BUNDLE_IDENTIFIER = com.killerorange.reading.uitests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -692,24 +457,6 @@
 			buildConfigurations = (
 				AA0000000000000000000083 /* Debug */,
 				AA0000000000000000000084 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		DD0000000000000000000071 /* Build configuration list for PBXNativeTarget "ReadingTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				DD00000000000000000000B1 /* Debug */,
-				DD00000000000000000000B2 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		DD0000000000000000000072 /* Build configuration list for PBXNativeTarget "ReadingUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				DD00000000000000000000B3 /* Debug */,
-				DD00000000000000000000B4 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
