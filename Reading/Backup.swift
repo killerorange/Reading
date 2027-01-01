@@ -26,8 +26,9 @@ struct JuduBackup: Codable {
 
 @MainActor
 enum BackupService {
-    static func makeBackup(store: LibraryStore, stats: ReadingStats = .shared,
-                           annotations: AnnotationStore = .shared) -> JuduBackup {
+    static func makeBackup(store: LibraryStore) -> JuduBackup {
+        let stats = ReadingStats.shared
+        let annotations = AnnotationStore.shared
         var backup = JuduBackup()
         backup.books = store.books.map {
             JuduBackup.BookMeta(id: $0.id, title: $0.title, author: $0.author,
@@ -59,8 +60,9 @@ enum BackupService {
 
     /// 恢复：按书籍 ID 优先、其次书名+作者匹配已导入的书；
     /// 未匹配到的笔记/统计保留原键待关联，不丢弃。返回说明文字。
-    static func restore(from url: URL, store: LibraryStore, stats: ReadingStats = .shared,
-                        annotations: AnnotationStore = .shared) throws -> String {
+    static func restore(from url: URL, store: LibraryStore) throws -> String {
+        let stats = ReadingStats.shared
+        let annotations = AnnotationStore.shared
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
